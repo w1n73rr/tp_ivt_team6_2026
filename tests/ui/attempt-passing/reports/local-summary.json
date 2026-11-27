@@ -1,0 +1,116 @@
+{
+  "task": "tpivt6_26-108",
+  "cases": [
+    {
+      "case": "108: logout prevents access to the active attempt",
+      "result": "PASSED",
+      "stage": "protected page after logout",
+      "baseUrl": "http://localhost:13008",
+      "cleanup": true,
+      "preparationRequests": [
+        {
+          "method": "POST",
+          "path": "/api/auth/register",
+          "expected": 200,
+          "actual": 200
+        },
+        {
+          "method": "POST",
+          "path": "/api/materials",
+          "expected": 201,
+          "actual": 201
+        },
+        {
+          "method": "POST",
+          "path": "/api/quizzes",
+          "expected": 202,
+          "actual": 202
+        },
+        {
+          "method": "GET",
+          "path": "/api/generation-jobs/24a7cb98-74c5-4feb-b8da-6ceec875430c",
+          "expected": 200,
+          "actual": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/generation-jobs/24a7cb98-74c5-4feb-b8da-6ceec875430c",
+          "expected": 200,
+          "actual": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/generation-jobs/24a7cb98-74c5-4feb-b8da-6ceec875430c",
+          "expected": 200,
+          "actual": 200
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/quizzes/24a7cb98-74c5-4feb-b8da-6ceec875430c",
+          "expected": 204,
+          "actual": 204
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/materials/232dd0a5-97e8-4101-bbff-cd814d833808",
+          "expected": 204,
+          "actual": 204
+        }
+      ]
+    },
+    {
+      "case": "108: change answer, reload and open matching result",
+      "result": "PASSED",
+      "stage": "matching result",
+      "baseUrl": "http://localhost:13008",
+      "cleanup": true,
+      "preparationRequests": [
+        {
+          "method": "POST",
+          "path": "/api/auth/register",
+          "expected": 200,
+          "actual": 200
+        },
+        {
+          "method": "POST",
+          "path": "/api/materials",
+          "expected": 201,
+          "actual": 201
+        },
+        {
+          "method": "POST",
+          "path": "/api/quizzes",
+          "expected": 202,
+          "actual": 202
+        },
+        {
+          "method": "GET",
+          "path": "/api/generation-jobs/0756d687-6345-4d98-88c6-d69a57ba4403",
+          "expected": 200,
+          "actual": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/generation-jobs/0756d687-6345-4d98-88c6-d69a57ba4403",
+          "expected": 200,
+          "actual": 200
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/quizzes/0756d687-6345-4d98-88c6-d69a57ba4403",
+          "expected": 204,
+          "actual": 204
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/materials/6b15d9d0-9755-4a2b-a418-39a3d586174b",
+          "expected": 204,
+          "actual": 204
+        }
+      ],
+      "screenshot": "reports/local-result.png"
+    }
+  ],
+  "standVersion": "234ec37c6c9deef92cbbef70aeed6e17bed7aa56",
+  "finishedAt": "2026-11-27T06:49:19.129211800Z"
+}
