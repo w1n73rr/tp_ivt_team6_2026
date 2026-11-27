@@ -275,3 +275,5 @@ curl -fsS http://127.0.0.1/ >/dev/null
 показатели той же попытки. Обновите страницу и сравните результат.
 
 Java-проверки API прохождения теста, идемпотентности и разграничения доступа описаны в [api-tests/attempt-passing/README.md](api-tests/attempt-passing/README.md).
+
+Java UI-автотесты прохождения (tpivt6_26-108), запуск на стенде и подготовка данных описаны в [tests/ui/attempt-passing/README.md](tests/ui/attempt-passing/README.md).
