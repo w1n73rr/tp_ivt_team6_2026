@@ -56,6 +56,11 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorResponse> handleValidation(MethodArgumentNotValidException exception) {
+        if (exception.getBindingResult().getTarget() instanceof tech.genna.TY3.api.model.ChangePasswordRequest) {
+            String code = exception.getBindingResult().hasFieldErrors("newPassword")
+                    ? "PASSWORD_POLICY_VIOLATION" : "CURRENT_PASSWORD_INVALID";
+            return ResponseEntity.badRequest().body(new ErrorResponse(code, "Проверьте поля пароля"));
+        }
         var errors = exception.getBindingResult().getFieldErrors().stream()
                 .map(error -> new FieldError(error.getField(), error.getDefaultMessage()))
                 .toList();

@@ -88,7 +88,9 @@ public class GenerationWebSocket extends TextWebSocketHandler {
 
     private void send(String id, Subscription subscription) {
         try {
-            if (!jwt.isTokenValid(subscription.token, subscription.user)) { close(id); return; }
+            // Reload the session version so an already open socket cannot retain revoked access.
+            var current = users.loadUserByUsername(subscription.user.getUsername());
+            if (!jwt.isTokenValid(subscription.token, current)) { close(id); return; }
             var snapshot = store.get(subscription.jobId, subscription.user);
             if (snapshot.getVersion() > subscription.lastVersion) {
                 subscription.socket.sendMessage(new TextMessage(json.writeValueAsString(snapshot)));

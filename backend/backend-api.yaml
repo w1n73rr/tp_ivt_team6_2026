@@ -161,7 +161,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/UserProfile' }
-        '501': { $ref: '#/components/responses/NotImplemented' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
         default: { $ref: '#/components/responses/Error' }
     patch:
       tags: [Users]
@@ -188,7 +188,7 @@ paths:
       tags: [Users]
       operationId: changePassword
       summary: Изменить пароль с проверкой текущего пароля
-      description: При успехе отзываются все JWT; пользователь должен войти заново.
+      description: При успехе атомарно отзываются все ранее выданные JWT, включая текущий и токены других устройств; требуется повторный вход. Refresh-токены не используются. Пробелы в паролях сохраняются. Любой отказ сохраняет пароль и сессии без изменений.
       requestBody:
         required: true
         content:
@@ -196,9 +196,12 @@ paths:
             schema: { $ref: '#/components/schemas/ChangePasswordRequest' }
       responses:
         '204': { description: 'Пароль изменён' }
-        '400': { $ref: '#/components/responses/BadRequest' }
+        '400':
+          description: CURRENT_PASSWORD_INVALID — неверный текущий пароль; PASSWORD_POLICY_VIOLATION — нарушение правил регистрации; PASSWORD_UNCHANGED — совпадение с текущим. VALIDATION_ERROR — некорректный JSON или лишние поля. Пароль и сессии не изменяются.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
         '401': { $ref: '#/components/responses/Unauthorized' }
-        '501': { $ref: '#/components/responses/NotImplemented' }
         default: { $ref: '#/components/responses/Error' }
   /api/users/me/avatar:
     get:
@@ -1183,13 +1186,14 @@ components:
         newPassword: { type: string, minLength: 6, maxLength: 100, pattern: '[\s\S]*\S[\s\S]*', writeOnly: true }
     ChangePasswordRequest:
       type: object
+      additionalProperties: false
       required: [currentPassword, newPassword]
       properties:
         currentPassword: { type: string, minLength: 1, maxLength: 100, writeOnly: true }
         newPassword: { type: string, minLength: 6, maxLength: 100, pattern: '[\s\S]*\S[\s\S]*', writeOnly: true }
     UserProfile:
       type: object
-      required: [id, username, email, displayName, trainingLevel, subjectIds, avatarAvailable]
+      required: [id, username, email]
       properties:
         id: { type: string, format: uuid }
         username: { type: string }

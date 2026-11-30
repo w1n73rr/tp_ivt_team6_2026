@@ -29,7 +29,11 @@ public class User implements UserDetails {
     private String email;
 
     @Column(nullable = false)
+    @ToString.Exclude
     private String password;
+
+    @Column(nullable = false)
+    private long sessionVersion;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
