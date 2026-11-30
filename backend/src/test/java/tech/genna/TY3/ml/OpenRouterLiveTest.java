@@ -36,8 +36,9 @@ class OpenRouterLiveTest {
         String model = cloudru ? System.getenv().getOrDefault("CLOUDRU_MODEL", "deepseek-ai/DeepSeek-V4-Flash")
                 : System.getenv().getOrDefault("OPENROUTER_MODEL", "nvidia/nemotron-3.5-super-vl:free");
         boolean reasoning = Boolean.parseBoolean(System.getenv().getOrDefault("OPENROUTER_REASONING_ENABLED", "false"));
-        int output = cloudru ? Integer.parseInt(System.getenv().getOrDefault("CLOUDRU_MAX_OUTPUT_TOKENS", "8000")) : 12000;
-        ModelClient client = cloudru ? new CloudRuClient(key, model, Duration.ofSeconds(90), output)
+        int output = cloudru ? Integer.parseInt(System.getenv().getOrDefault("CLOUDRU_MAX_OUTPUT_TOKENS", "12000")) : 12000;
+        ModelClient client = cloudru ? new CloudRuClient(key, model, Duration.ofSeconds(
+                Long.parseLong(System.getenv().getOrDefault("CLOUDRU_TIMEOUT_SECONDS", "120"))), output)
                 : new OpenRouterClient(key, model, Duration.ofSeconds(90), 12000, reasoning);
         Path folder = Path.of("build", "ml-live");
         Files.createDirectories(folder);
@@ -88,7 +89,8 @@ class OpenRouterLiveTest {
         } catch (GenerationFailure failure) {
             Files.writeString(folder.resolve(prefix + ".run.json"), Json.write(Map.of(
                     "status", "failed", "code", failure.code(),
-                    "seconds", (System.nanoTime() - started) / 1e9, "events", events, "completedCalls", calls.get(), "model", model, "reasoning", cloudru ? "provider_default" : reasoning)));
+                    "seconds", (System.nanoTime() - started) / 1e9, "events", events, "completedCalls", calls.get(), "model", model,
+                    "diagnostic", failure.validationHint(), "maxOutputTokens", output, "reasoning", cloudru ? "provider_default" : reasoning)));
             throw failure;
         }
         // Structural and model-assisted checks only. A person still reviews source grounding and ambiguity.

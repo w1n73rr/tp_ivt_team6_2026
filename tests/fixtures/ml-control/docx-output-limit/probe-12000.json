@@ -1,0 +1,20 @@
+{
+  "seconds": 74.0,
+  "maxTokens": 12000,
+  "finishReason": "stop",
+  "answerChars": 9439,
+  "reasoningChars": 32498,
+  "done": true,
+  "usage": {
+    "prompt_tokens": 1995,
+    "total_tokens": 12913,
+    "completion_tokens": 10918,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 8256
+    }
+  },
+  "questionCount": 10
+}

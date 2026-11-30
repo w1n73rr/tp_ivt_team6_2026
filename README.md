@@ -241,6 +241,8 @@ curl -fsS http://127.0.0.1/ >/dev/null
 Подробности и границы проверки — [frontend/CRUD-INTEGRATION.md](frontend/CRUD-INTEGRATION.md).
 
 Подключение Cloud.ru Foundation Models и проверка модели описаны в [backend/CLOUDRU.md](backend/CLOUDRU.md).
+Проверка DOCX / 10 вопросов с несколькими ответами, замеры лимита вывода и таймаута:
+[разбор №163](backend/ML-163.md), [материал и API-команда](tests/fixtures/ml-control/docx-output-limit/README.md).
 
 Контрольные материалы, результаты оценки ML и команды повторения описаны в [backend/ML-QUALITY-CONTROL.md](backend/ML-QUALITY-CONTROL.md).
 
