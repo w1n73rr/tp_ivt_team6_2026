@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class JwtSessionVersionTest {
     @Test void twoDifferentTokensAreRevokedAndNewTokenWorks() {
         var jwt = new JwtServiceImpl();
-        ReflectionTestUtils.setField(jwt, "secretKey", "synthetic-test-signing-key-with-32-characters");
+        ReflectionTestUtils.setField(jwt, "secretKey", java.util.UUID.randomUUID().toString());
         ReflectionTestUtils.setField(jwt, "jwtExpiration", 3600000L);
         var user = User.builder().username("synthetic-student").build();
         String first = jwt.generateToken(user), second = jwt.generateToken(user);
