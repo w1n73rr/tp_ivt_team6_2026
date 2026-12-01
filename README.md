@@ -1,5 +1,11 @@
 # tp_ivt_team6_2026
 
+## История завершённых попыток
+
+`GET /api/attempts` возвращает только завершённые попытки владельца Bearer JWT.
+Формат, проверки и сценарий запуска: [backend/ATTEMPT-HISTORY.md](backend/ATTEMPT-HISTORY.md).
+Новых переменных окружения нет; локальный запуск через Docker Compose описан ниже.
+
 Backend CRUD сохранённых тестов: `GET /api/quizzes`, `GET/PATCH/DELETE /api/quizzes/{id}`.
 Использует существующую генерацию и единый механизм записи результата.
 [Инструкция запуска и проверки CRUD](backend/QUIZZES.md),
