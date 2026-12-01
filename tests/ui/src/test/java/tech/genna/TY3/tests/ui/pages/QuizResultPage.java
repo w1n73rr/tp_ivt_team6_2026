@@ -42,8 +42,10 @@ public final class QuizResultPage extends NamedPage {
         private ResultQuestion(SelenideElement root) {
             outcome = root.$(".badge");
             text = root.$("h3");
-            selectedAnswers = root.$$(".answer.selected");
-            correctAnswers = root.$$(".answer.expected");
+            selectedAnswers = root.$$x(".//p[contains(@class,'answer') and contains(@class,'selected')]"
+                    + " | .//div[contains(@class,'answer')][small[starts-with(normalize-space(.),'Выбран ·')]]/span");
+            correctAnswers = root.$$x(".//p[contains(@class,'answer') and contains(@class,'expected')]"
+                    + " | .//div[contains(@class,'answer') and contains(@class,'expected')]/span");
             nameElements();
         }
     }
