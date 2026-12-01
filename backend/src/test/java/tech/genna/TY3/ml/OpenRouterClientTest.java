@@ -89,8 +89,11 @@ class OpenRouterClientTest {
         try {
             var client = new OpenRouterClient("synthetic", "test:free",
                     URI.create("http://localhost:" + server.getAddress().getPort() + "/chat"), Duration.ofMillis(250), 4000);
-            assertTimeoutPreemptively(Duration.ofSeconds(2), () -> assertEquals(GenerationFailure.Code.MODEL_TIMEOUT,
-                    assertThrows(GenerationFailure.class, () -> client.complete("s", "u", () -> {})).code()));
+            assertTimeoutPreemptively(Duration.ofSeconds(2), () -> {
+                var failure = assertThrows(GenerationFailure.class, () -> client.complete("s", "u", () -> {}));
+                assertEquals(GenerationFailure.Code.MODEL_TIMEOUT, failure.code());
+                assertTrue(failure.validationHint().startsWith("PROVIDER_DEADLINE max_tokens=4000 timeout_ms=250 elapsed_ms="));
+            });
         } finally { server.stop(0); }
     }
     @Test void outputLimitAndRefusalHaveDistinctSafeCodes() {
@@ -98,5 +101,23 @@ class OpenRouterClientTest {
                 ()->OpenRouterClient.readStream(input(chunk("partial", "length")),()->{})).code());
         assertEquals(GenerationFailure.Code.MODEL_REFUSED, assertThrows(GenerationFailure.class,
                 ()->OpenRouterClient.readStream(input(chunk("", "content_filter")),()->{})).code());
+    }
+
+    @Test void reasoningCanExhaustOutputBeforeAnyAnswerWithoutBecomingATimeout() {
+        String secretReasoning = "private reasoning";
+        String stream = event(Map.of("choices", List.of(Map.of("delta",
+                Map.of("reasoning_content", secretReasoning), "finish_reason", "length"))));
+        var failure = assertThrows(GenerationFailure.class,
+                () -> OpenRouterClient.readStream(input(stream), () -> fail("No answer content")));
+        assertEquals(GenerationFailure.Code.MODEL_OUTPUT_LIMIT, failure.code());
+        assertEquals("PROVIDER_FINISH_LENGTH answer_chars=0 reasoning_chars=17", failure.validationHint());
+        assertFalse(failure.validationHint().contains(secretReasoning));
+    }
+
+    @Test void partialJsonAtOutputLimitIsRejectedEvenWhenItLooksComplete() {
+        var failure = assertThrows(GenerationFailure.class,
+                () -> OpenRouterClient.readStream(input(chunk("{\"ok\":true}", "length")), () -> {}));
+        assertEquals(GenerationFailure.Code.MODEL_OUTPUT_LIMIT, failure.code());
+        assertTrue(failure.validationHint().contains("answer_chars=11"));
     }
 }
