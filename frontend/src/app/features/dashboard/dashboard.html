@@ -22,5 +22,33 @@
       <div><b>Открыть тесты</b><small>Выберите тест для прохождения</small></div>
     </a>
   </section>
+  @switch (state().kind) {
+    @case ('loading') { <p class="summary-state" role="status">Загружаем статистику…</p> }
+    @case ('error') { <div class="summary-state" role="alert"><p>Не удалось загрузить статистику. Попробуйте ещё раз.</p><button type="button" (click)="reload()">Повторить</button></div> }
+  }
+  @let view = state();
+  @if (view.kind === 'ready') {
+    <section class="stats" aria-label="Ваша статистика">
+      <article><span>Материалов</span><strong>{{ view.data.materialCount | number }}</strong><small>В вашей библиотеке</small></article>
+      <article><span>Тестов</span><strong>{{ view.data.quizCount | number }}</strong><small>Сохранено в списке</small></article>
+      <article><span>Вопросов</span><strong>{{ view.data.questionCount | number }}</strong><small>В сохранённых тестах</small></article>
+      <article><span>Завершённых попыток</span><strong>{{ view.data.completedAttemptCount | number }}</strong><small>За всё время, включая повторы</small></article>
+    </section>
+    <section class="activity" aria-labelledby="activity-title">
+      <div class="activity-header"><div><h2 id="activity-title">Ваша активность</h2><p>Завершённые попытки за последние 7 дней</p></div><span class="period">{{ view.data.activity[0]?.date | date:'d MMM' }} — {{ view.data.activity[6]?.date | date:'d MMM' }}</span></div>
+      <div class="plot" aria-hidden="true">
+        @for (day of view.data.activity; track day.date; let last = $last) {
+          <div class="column"><strong>{{ day.completedAttempts | number }}</strong><div class="bar" [class.current]="last" [style.height.%]="day.completedAttempts / peak() * 78"></div></div>
+        }
+      </div>
+      <ol class="days" aria-label="Завершённые попытки по дням">
+        @for (day of view.data.activity; track day.date; let last = $last) {
+          <li [class.today]="last"><span>{{ day.date | date:'dd.MM' }}</span><span class="sr-only">: {{ day.completedAttempts }} завершённых попыток</span></li>
+        }
+      </ol>
+      <div class="activity-footer"><span>Завершений за неделю: {{ weeklyTotal() | number }}</span><span>Повторное прохождение — отдельная попытка</span></div>
+      @if (weeklyTotal() === 0) { <p class="empty-activity">За последние 7 дней завершённых попыток пока нет. <a routerLink="/tests">Открыть тесты</a></p> }
+    </section>
+  }
   <div class="generation-status-slot"><!-- Место для статусов фоновой генерации; правила и интеграция — в её истории. --></div>
 </app-materials-shell>

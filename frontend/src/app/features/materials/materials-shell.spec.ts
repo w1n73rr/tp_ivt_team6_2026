@@ -1,3 +1,5 @@
+import { DashboardApi } from '../dashboard/dashboard.api';
+import { of } from 'rxjs';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
@@ -7,7 +9,7 @@ import { routes } from '../../app.routes';
 import { AuthService } from '../../core/auth/auth.service';
 
 describe('Account logout', () => {
-  beforeEach(() => { sessionStorage.clear(); TestBed.configureTestingModule({providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()]}); });
+  beforeEach(() => { sessionStorage.clear(); TestBed.configureTestingModule({providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting(), {provide: DashboardApi, useValue: {summary: () => of({materialCount:0,quizCount:0,questionCount:0,completedAttemptCount:0,timezone:'UTC',activity:[]})}}]}); });
   afterEach(() => sessionStorage.clear());
   it('clears the JWT and opens login from the shared sidebar', async () => {
     const auth = TestBed.inject(AuthService);

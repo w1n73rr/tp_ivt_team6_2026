@@ -1041,14 +1041,18 @@ paths:
     get:
       tags: [Analytics]
       operationId: getDashboard
-      summary: Получить данные главного экрана
+      summary: Получить реальные счётчики и активность текущего пользователя
+      parameters:
+        - name: timezone
+          in: query
+          schema: { type: string, default: UTC, example: Europe/Samara }
+          description: Часовой пояс IANA для последних семи календарных дней, включая сегодня.
       responses:
         '200':
-          description: Сводка, последняя попытка, незавершённая тренировка и слабые темы
+          description: Только собственные сохранённые данные; повтор считается отдельной завершённой попыткой. Cache-Control no-store.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/DashboardResponse' }
-        '501': { $ref: '#/components/responses/NotImplemented' }
         default: { $ref: '#/components/responses/Error' }
   /api/progress:
     get:
@@ -1611,13 +1615,24 @@ components:
         topics: { type: array, items: { $ref: '#/components/schemas/Topic' } }
     DashboardResponse:
       type: object
-      required: [displayName, summary, weakTopics]
+      required: [materialCount, quizCount, questionCount, completedAttemptCount, timezone, activity]
       properties:
-        displayName: { type: string }
-        summary: { $ref: '#/components/schemas/ProgressSummary' }
-        lastAttempt: { $ref: '#/components/schemas/AttemptSummary' }
-        activeAttempt: { $ref: '#/components/schemas/AttemptSummary' }
-        weakTopics: { type: array, items: { $ref: '#/components/schemas/Topic' } }
+        materialCount: { type: integer, format: int64, minimum: 0, description: Собственные материалы со статусом STORED }
+        quizCount: { type: integer, format: int64, minimum: 0, description: Собственные сохранённые тесты }
+        questionCount: { type: integer, format: int64, minimum: 0, description: Сумма вопросов в сохранённых тестах }
+        completedAttemptCount: { type: integer, format: int64, minimum: 0, description: "Все собственные завершённые попытки, включая повторы и удалённые исходные тесты" }
+        timezone: { type: string }
+        activity:
+          type: array
+          minItems: 7
+          maxItems: 7
+          items: { $ref: '#/components/schemas/DashboardDay' }
+    DashboardDay:
+      type: object
+      required: [date, completedAttempts]
+      properties:
+        date: { type: string, format: date }
+        completedAttempts: { type: integer, format: int64, minimum: 0 }
     FieldError:
       type: object
       required: [field, message]

@@ -1,3 +1,5 @@
+import { DashboardApi } from '../../features/dashboard/dashboard.api';
+import { of as dashboardOf } from 'rxjs';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
@@ -14,7 +16,7 @@ describe('Tests access through existing auth', () => {
   let list: ReturnType<typeof vi.fn>;
   beforeEach(() => {
     sessionStorage.clear(); list = vi.fn(() => of({ items: [] }));
-    TestBed.configureTestingModule({ providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting(), { provide: TESTS_SOURCE, useValue: { demo: true, list } }] });
+    TestBed.configureTestingModule({ providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting(), {provide: DashboardApi, useValue: {summary: () => dashboardOf({materialCount:0,quizCount:0,questionCount:0,completedAttemptCount:0,timezone:'UTC',activity:[]})}}, { provide: TESTS_SOURCE, useValue: { demo: true, list } }] });
   });
   afterEach(() => { TestBed.inject(HttpTestingController).verify(); sessionStorage.clear(); });
   it('redirects direct access and never loads tests before login', async () => {

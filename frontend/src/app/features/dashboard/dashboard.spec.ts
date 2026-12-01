@@ -1,3 +1,4 @@
+import { DashboardApi, DashboardData } from './dashboard.api';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -10,11 +11,14 @@ import { AuthService } from '../../core/auth/auth.service';
 import { TESTS_SOURCE } from '../tests/tests-source';
 import { of, Subject } from 'rxjs';
 
+const emptyData: DashboardData = {materialCount: 0, quizCount: 0, questionCount: 0, completedAttemptCount: 0, timezone: 'UTC', activity: Array.from({length: 7}, (_, i) => ({date: `2026-12-0${i+1}`, completedAttempts: 0}))};
+
 describe('Dashboard MVP', () => {
   beforeEach(() => {
     sessionStorage.clear();
     TestBed.configureTestingModule({ providers: [provideRouter(routes), provideHttpClient(),
       { provide: TESTS_SOURCE, useValue: { demo: true, list: () => of({ items: [] }) } }] });
+    vi.spyOn(TestBed.inject(DashboardApi), 'summary').mockReturnValue(of(emptyData));
     vi.spyOn(TestBed.inject(AuthService), 'token', 'get').mockReturnValue('test-session');
     vi.spyOn(TestBed.inject(MaterialsApi), 'list').mockReturnValue(of({ items: [] }));
   });
@@ -77,5 +81,36 @@ describe('Dashboard MVP', () => {
     vi.spyOn(TestBed.inject(AuthService), 'token', 'get').mockReturnValue(null);
     await h.navigateByUrl('/dashboard');
     expect(TestBed.inject(Router).url).toContain('/login');
+  });
+
+  it('shows real counters, seven days and an honest empty state', async () => {
+    const h = await RouterTestingHarness.create('/dashboard');
+    const root = h.routeNativeElement!;
+    expect(Array.from(root.querySelectorAll('.stats strong')).map(n => n.textContent)).toEqual(['0','0','0','0']);
+    expect(root.querySelectorAll('.days li').length).toBe(7);
+    expect(root.textContent).toContain('завершённых попыток пока нет');
+  });
+  it('loads, reports an error without invented zeroes, and retries', async () => {
+    const request = new Subject<DashboardData>();
+    const api = TestBed.inject(DashboardApi);
+    vi.mocked(api.summary).mockReturnValueOnce(request);
+    const h = await RouterTestingHarness.create('/dashboard');
+    expect(h.routeNativeElement!.textContent).toContain('Загружаем статистику');
+    request.error(new Error('offline')); h.detectChanges();
+    expect(h.routeNativeElement!.querySelector('.stats')).toBeNull();
+    h.routeNativeElement!.querySelector<HTMLButtonElement>('[role="alert"] button')!.click();
+    await h.fixture.whenStable();
+    expect(api.summary).toHaveBeenCalledTimes(2);
+    expect(h.routeNativeElement!.querySelector('.stats')).not.toBeNull();
+  });
+  it('renders actual activity and clears statistics on logout', async () => {
+    vi.mocked(TestBed.inject(DashboardApi).summary).mockReturnValue(of({...emptyData,
+      materialCount: 8, quizCount: 12, questionCount: 90, completedAttemptCount: 18,
+      activity: emptyData.activity.map((d,i)=>({...d,completedAttempts:i===6?4:0}))}));
+    const h = await RouterTestingHarness.create('/dashboard');
+    expect(h.routeNativeElement!.querySelector('.stats')?.textContent).toContain('90');
+    expect(h.routeNativeElement!.textContent).toContain('Завершений за неделю: 4');
+    TestBed.inject(AuthService).logout(); await h.fixture.whenStable();
+    expect(h.routeNativeElement!.querySelector('.stats')).toBeNull();
   });
 });
