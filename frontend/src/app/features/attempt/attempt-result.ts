@@ -21,7 +21,7 @@ interface Result {
   durationSeconds: number;
 }
 interface QuestionResult {
-  question: { id: string; position: number; text: string; options: { id: string; text: string }[] };
+  question: { type: string; id: string; position: number; text: string; options: { id: string; text: string }[] };
   selectedOptionIds: string[];
   correctOptionIds: string[];
   outcome: 'CORRECT' | 'INCORRECT' | 'SKIPPED';
