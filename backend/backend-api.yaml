@@ -167,7 +167,7 @@ paths:
       tags: [Users]
       operationId: updateProfile
       summary: Изменить профиль
-      description: Передаётся минимум одно поле. Email и username уникальны; subjectIds должны принадлежать пользователю.
+      description: Реализовано изменение username и displayName. Username уникален. После смены username все сессии отзываются и требуется повторный вход. Прочие поля текущим MVP отклоняются с 400.
       requestBody:
         required: true
         content:

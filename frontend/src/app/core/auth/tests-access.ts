@@ -3,7 +3,7 @@ import { ActivatedRoute, CanActivateFn, Router } from '@angular/router';
 import { AuthService } from './auth.service';
 
 export function safeAuthDestination(destination: string): string {
-  return ['/dashboard', '/tests', '/history', '/materials', '/materials/upload'].includes(destination) || /^\/materials\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/generate$/i.test(destination) ? destination : '/dashboard';
+  return ['/dashboard', '/tests', '/history', '/profile', '/materials', '/materials/upload'].includes(destination) || /^\/materials\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/generate$/i.test(destination) ? destination : '/dashboard';
 }
 
 export const testsAccess: CanActivateFn = (_route, state) => {

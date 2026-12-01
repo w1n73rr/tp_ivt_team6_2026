@@ -17,7 +17,7 @@ import { FigmaIcon } from './figma-icon';
         ><a [class.active]="active() === 'tests'" [attr.aria-current]="active() === 'tests' ? 'page' : null" routerLink="/tests"><app-figma-icon name="tests" />Тесты</a
         ><a routerLink="/history" [class.active]="active() === 'history'" [attr.aria-current]="active() === 'history' ? 'page' : null"><app-figma-icon name="history" />История тестов</a>
         <hr />
-        <span><app-figma-icon name="profile" />Профиль</span>
+        <a routerLink="/profile" [class.active]="active() === 'profile'" [attr.aria-current]="active() === 'profile' ? 'page' : null"><app-figma-icon name="profile" />Профиль</a>
       </nav>
       <div class="account">
         <span class="avatar">{{ initial() }}</span>
@@ -30,7 +30,7 @@ import { FigmaIcon } from './figma-icon';
   styleUrl: './materials-shell.scss',
 })
 export class MaterialsShell {
-  readonly active = input<'materials' | 'dashboard' | 'tests' | 'history'>('materials');
+  readonly active = input<'materials' | 'dashboard' | 'tests' | 'history' | 'profile'>('materials');
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   readonly sessionVisible = signal(true);

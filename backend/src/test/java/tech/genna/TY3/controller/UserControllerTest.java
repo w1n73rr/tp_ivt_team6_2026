@@ -21,7 +21,7 @@ class UserControllerTest {
     MockMvc mvc;
     @BeforeEach void setup() {
         when(current.get()).thenReturn(owner);
-        mvc = MockMvcBuilders.standaloneSetup(new UserController(current, passwords))
+        mvc = MockMvcBuilders.standaloneSetup(new UserController(current, passwords, mock(tech.genna.TY3.service.user.ProfileService.class)))
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
     }
     @Test void ownProfileReturnsUsernameAndDoesNotExposeCredentials() throws Exception {

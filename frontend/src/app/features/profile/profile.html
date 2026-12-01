@@ -1,0 +1,45 @@
+<app-materials-shell active="profile">
+  <section class="profile">
+    <p class="breadcrumb">Главная / Профиль</p>
+    <h1>Профиль</h1>
+    <p class="subtitle">Просматривайте данные аккаунта и управляйте доступом.</p>
+    @switch (state()) {
+      @case ('loading') { <p class="panel" role="status">Загружаем профиль…</p> }
+      @case ('error') { <section class="panel"><h2>Не удалось загрузить профиль</h2><button type="button" (click)="reload()">Повторить</button></section> }
+      @case ('unknown') {
+        <section class="panel"><p role="alert">Не удалось подтвердить смену пароля. Войдите с новым паролем. Если он не подходит, попробуйте прежний</p><button type="button" (click)="login()">Перейти ко входу</button></section>
+      }
+      @case ('auth') { <section class="panel"><p>Требуется авторизация.</p><button type="button" (click)="login()">Перейти ко входу</button></section> }
+      @case ('ready') {
+        <section class="panel">
+          <h2>Данные аккаунта</h2>
+          <hr>
+                    <form [formGroup]="names" (ngSubmit)="saveNames()">
+            <fieldset [disabled]="nameSaving() || sending()">
+              <label>Имя<input formControlName="displayName" autocomplete="nickname" maxlength="100"></label>
+              <label>Логин<input formControlName="username" autocomplete="username" minlength="3" maxlength="50"></label>
+              <p>Логин используется для входа. После его изменения войдите заново.</p>
+              @if (names.touched && names.invalid) { <p class="error">Укажите имя до 100 символов и логин от 3 до 50 символов.</p> }
+              @if (nameMessage()) { <p role="status">{{ nameMessage() }}</p> }
+              <button type="submit">{{ nameSaving() ? 'Сохраняем…' : 'Сохранить данные' }}</button>
+            </fieldset>
+          </form>
+          <h2>Смена пароля</h2>
+          <p class="subtitle">Для изменения пароля подтвердите текущий пароль.</p>
+          <form [formGroup]="form" (ngSubmit)="submit()">
+            <fieldset [disabled]="sending() || nameSaving()">
+              <label>Текущий пароль<input type="password" formControlName="currentPassword" autocomplete="current-password"></label>
+              @if (currentError()) { <p class="error" role="alert">{{ currentError() }}</p> }
+              <label>Новый пароль<input type="password" formControlName="password" autocomplete="new-password"></label>
+              @if (newError()) { <p class="error" role="alert">{{ newError() }}</p> }
+              @if (form.controls.password.touched && form.controls.password.invalid) { <p class="error">Введите пароль от 6 до 100 символов.</p> }
+              <label>Повторите новый пароль<input type="password" formControlName="confirmPassword" autocomplete="new-password"></label>
+              @if (form.hasError('passwordMismatch') && form.controls.confirmPassword.touched) { <p class="error" role="alert">Пароли не совпадают.</p> }
+              <button type="submit">{{ sending() ? 'Сохраняем…' : 'Сменить пароль' }}</button>
+            </fieldset>
+          </form>
+        </section>
+      }
+    }
+  </section>
+</app-materials-shell>
