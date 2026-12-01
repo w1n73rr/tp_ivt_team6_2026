@@ -70,3 +70,28 @@ it('blocks duplicate repeat requests and preserves the old result on error', () 
   expect(navigate).toHaveBeenCalledWith(['/attempts', 'new']);
   http.verify();
 });
+
+it('shows all four multiple-choice option states using safe text and the server score', () => {
+  TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
+    { provide: ActivatedRoute, useValue: { paramMap: new BehaviorSubject(convertToParamMap({ attemptId: 'review' })) } }] });
+  const fixture = TestBed.createComponent(AttemptResultPage);
+  const http = TestBed.inject(HttpTestingController);
+  http.expectOne('/api/attempts/review/result').flush({
+    attemptId: 'review', quiz: { name: 'Тест' }, score: 0, scorePercent: 0, totalQuestions: 1,
+    correctCount: 0, incorrectCount: 1, skippedCount: 0, durationSeconds: 35,
+    items: [{
+      question: { id: 'q', position: 1, type: 'MULTIPLE_CHOICE', text: 'Вопрос',
+        options: ['a', 'b', 'c', 'd'].map(id => ({ id, text: '<img src=x>' + id })) },
+      selectedOptionIds: ['a', 'b'], correctOptionIds: ['a', 'c'], outcome: 'INCORRECT', score: 0,
+    }],
+  });
+  fixture.detectChanges();
+  const options = [...fixture.nativeElement.querySelectorAll('.option-review .answer')] as HTMLElement[];
+  expect(options).toHaveLength(4);
+  expect(options.map(option => option.querySelector('small')?.textContent)).toEqual([
+    'Выбран · верный', 'Выбран · неверный', 'Не выбран · верный', 'Не выбран · неверный',
+  ]);
+  expect(fixture.nativeElement.querySelector('img')).toBeNull();
+  expect(fixture.nativeElement.querySelector('.badge').textContent).toContain('0 / 1');
+  http.verify();
+});
