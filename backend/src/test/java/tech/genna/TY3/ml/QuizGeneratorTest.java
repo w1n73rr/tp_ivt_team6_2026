@@ -194,13 +194,18 @@ class QuizGeneratorTest {
         assertEquals(2,reviews.get());
     }
 
-    @Test void transportErrorIsNotAutomaticallyRetried() {
+    @ParameterizedTest @EnumSource(value = GenerationFailure.Code.class, names = {"MODEL_TIMEOUT", "MODEL_OUTPUT_LIMIT"})
+    void transportErrorIsNotAutomaticallyRetried(GenerationFailure.Code code) {
         var calls = new java.util.concurrent.atomic.AtomicInteger();
+        var events = new ArrayList<GenerationEvent>();
         var g = new QuizGenerator((s,u,f) -> {
-            calls.incrementAndGet(); throw new GenerationFailure(GenerationFailure.Code.MODEL_TIMEOUT);
+            calls.incrementAndGet(); throw new GenerationFailure(code);
         },60000);
-        assertThrows(GenerationFailure.class,()->g.generate(request(QuestionType.single_choice,5),e->{}));
+        assertEquals(code, assertThrows(GenerationFailure.class,
+                () -> g.generate(request(QuestionType.multiple_choice,10), events::add)).code());
         assertEquals(1,calls.get());
+        assertEquals(GenerationEvent.Stage.FAILED, events.getLast().stage());
+        assertTrue(events.stream().noneMatch(event -> event.stage() == GenerationEvent.Stage.VALIDATED));
     }
 
     @Test void totalDeadlineCoversEntireWorkflow() {

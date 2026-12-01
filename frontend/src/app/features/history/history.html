@@ -1,0 +1,43 @@
+<app-materials-shell active="history">
+  <section class="history">
+    <p class="breadcrumb"><a routerLink="/tests">Тесты</a> / История тестов</p>
+    <h1>История тестов</h1>
+    <p class="subtitle">Все завершённые попытки и сохранённые результаты обучения</p>
+    <aside class="notice"><span aria-hidden="true">i</span><div><strong>Каждое прохождение сохраняется отдельно</strong><p>История остаётся доступной даже после удаления исходного теста или материала</p></div></aside>
+    @let view = state();
+    @switch (view.kind) {
+      @case ('loading') { <section class="panel message" role="status">Загружаем историю…</section> }
+      @case ('error') { <section class="panel message"><h2>Не удалось загрузить историю</h2><p role="alert">Попробуйте ещё раз.</p><button type="button" (click)="openPage(requestedPage())">Повторить</button></section> }
+      @case ('auth') { <section class="panel message"><h2>Требуется авторизация</h2><a routerLink="/login" [queryParams]="{returnTo: '/history'}">Войти</a></section> }
+      @case ('ready') {
+        <section class="panel">
+          <header><h2>Завершённые попытки</h2><span>Всего: {{ view.data.totalElements }}</span></header>
+          @if (!view.data.items.length) {
+            <div class="message"><h3>История пока пуста</h3><p>Здесь появятся результаты завершённых тестов.</p><a routerLink="/tests">К тестам</a></div>
+          } @else {
+            <div class="table-wrap"><table>
+              <thead><tr><th>Название теста</th><th>Результат</th><th>Дата прохождения</th><th>Действие</th></tr></thead>
+              <tbody>
+                @for (item of view.data.items; track item.id) {
+                  <tr>
+                    <th scope="row"><strong>{{ item.quiz.name }}</strong><small>Попытка завершена</small>@if (!item.quizAvailable) { <small>Исходный тест удалён или недоступен</small> }</th>
+                    <td><span class="score">{{ item.scorePercent }}%</span><small>{{ item.score }} / {{ item.quiz.questionCount }}</small></td>
+                    <td>{{ item.completedAt | date:'dd.MM.yyyy, HH:mm' }}<small>Завершено</small></td>
+                    <td><a class="result-link" [routerLink]="['/attempts', item.id, 'result']" [queryParams]="{ from: 'history', sourceUnavailable: item.quizAvailable ? null : '1' }">Посмотреть результат</a></td>
+                  </tr>
+                }
+              </tbody>
+            </table></div>
+          }
+          @if (view.data.totalElements > view.data.size) {
+            <nav aria-label="Страницы истории">
+              <button type="button" [disabled]="view.data.page === 0" (click)="openPage(view.data.page - 1)">Назад</button>
+              <span>Страница {{ view.data.page + 1 }}</span>
+              <button type="button" [disabled]="(view.data.page + 1) * view.data.size >= view.data.totalElements" (click)="openPage(view.data.page + 1)">Далее</button>
+            </nav>
+          }
+        </section>
+      }
+    }
+  </section>
+</app-materials-shell>

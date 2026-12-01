@@ -11,6 +11,8 @@ import static tech.genna.TY3.ml.GenerationFailure.Code.*;
 
 /** Shared bounded Chat Completions SSE transport for the two configured providers. */
 class ChatCompletionsClient implements ModelClient {
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(ChatCompletionsClient.class);
+    private record StreamResult(String text, int reasoningCharacters) {}
     // SSE repeats envelope metadata per chunk; wire size is much larger than answer text.
     private static final int MAX_STREAM_CHARACTERS = 16 * 1024 * 1024;
     private final String key, model;
@@ -61,8 +63,9 @@ class ChatCompletionsClient implements ModelClient {
                 .header("Accept", "text/event-stream")
                 .POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8)).build();
         // Covers response headers AND the complete streaming body, including silent stalled streams.
+        long started = System.nanoTime();
         try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
-            Future<String> future = executor.submit(() -> {
+            Future<StreamResult> future = executor.submit(() -> {
                 try {
                     HttpResponse<InputStream> response = http.send(request, HttpResponse.BodyHandlers.ofInputStream());
                     try (InputStream stream = response.body()) {
@@ -74,28 +77,44 @@ class ChatCompletionsClient implements ModelClient {
                                 .toLowerCase(Locale.ROOT).contains("text/event-stream")) {
                             throw new GenerationFailure(INVALID_MODEL_OUTPUT);
                         }
-                        return readStream(stream, firstContent);
+                        return readStreamResult(stream, firstContent);
                     }
-                } catch (HttpTimeoutException ex) { throw new GenerationFailure(MODEL_TIMEOUT); }
+                } catch (HttpTimeoutException ex) { throw new GenerationFailure(MODEL_TIMEOUT, "PROVIDER_DEADLINE"); }
                 catch (InterruptedException ex) {
                     Thread.currentThread().interrupt(); throw new GenerationFailure(CANCELLED);
                 } catch (IOException ex) { throw new GenerationFailure(MODEL_UNAVAILABLE); }
             });
-            try { return future.get(timeout.toMillis(), TimeUnit.MILLISECONDS); }
-            catch (TimeoutException ex) { future.cancel(true); throw new GenerationFailure(MODEL_TIMEOUT); }
+            try {
+                var result = future.get(timeout.toMillis(), TimeUnit.MILLISECONDS);
+                log.info("ML provider response finish=stop max_tokens={} timeout_ms={} elapsed_ms={} answer_chars={} reasoning_chars={}",
+                        maxTokens, timeout.toMillis(), TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started),
+                        result.text().length(), result.reasoningCharacters());
+                return result.text();
+            }
+            catch (TimeoutException ex) { future.cancel(true); throw new GenerationFailure(MODEL_TIMEOUT, "PROVIDER_DEADLINE"); }
             catch (InterruptedException ex) {
                 future.cancel(true); Thread.currentThread().interrupt(); throw new GenerationFailure(CANCELLED);
             } catch (ExecutionException ex) {
                 if (ex.getCause() instanceof GenerationFailure failure) throw failure;
                 throw new GenerationFailure(MODEL_UNAVAILABLE);
             }
+        } catch (GenerationFailure failure) {
+            // Numbers and fixed codes only: never include provider text, prompts or credentials.
+            throw new GenerationFailure(failure.code(), failure.validationHint()
+                    + " max_tokens=" + maxTokens + " timeout_ms=" + timeout.toMillis()
+                    + " elapsed_ms=" + TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started));
         }
     }
 
     static String readStream(InputStream stream, Runnable firstContent) throws IOException {
+        return readStreamResult(stream, firstContent).text();
+    }
+
+    private static StreamResult readStreamResult(InputStream stream, Runnable firstContent) throws IOException {
         Reader reader = new InputStreamReader(stream, StandardCharsets.UTF_8);
         StringBuilder line = new StringBuilder(), event = new StringBuilder(), answer = new StringBuilder();
         boolean[] first = {true}, stopped = {false};
+        int[] reasoningCharacters = {0};
         int total = 0, value;
         while ((value = reader.read()) != -1) {
             if (++total > MAX_STREAM_CHARACTERS) throw new GenerationFailure(INVALID_MODEL_OUTPUT);
@@ -111,9 +130,9 @@ class ChatCompletionsClient implements ModelClient {
                     String data = event.toString(); event.setLength(0);
                     if (data.equals("[DONE]")) {
                         if (!stopped[0] || answer.isEmpty()) throw new GenerationFailure(INVALID_MODEL_OUTPUT);
-                        return answer.toString();
+                        return new StreamResult(answer.toString(), reasoningCharacters[0]);
                     }
-                    consume(data, answer, firstContent, first, stopped);
+                    consume(data, answer, firstContent, first, stopped, reasoningCharacters);
                 }
             } else if (s.startsWith("data:")) {
                 String data = s.substring(5);
@@ -127,7 +146,7 @@ class ChatCompletionsClient implements ModelClient {
     }
 
     private static void consume(String data, StringBuilder answer, Runnable notify,
-                                boolean[] first, boolean[] stopped) {
+                                boolean[] first, boolean[] stopped, int[] reasoningCharacters) {
         Map<?, ?> chunk = Json.read(data);
         if (chunk.containsKey("error")) throw new GenerationFailure(MODEL_UNAVAILABLE);
         Object choices = chunk.get("choices");
@@ -137,6 +156,10 @@ class ChatCompletionsClient implements ModelClient {
             throw new GenerationFailure(INVALID_MODEL_OUTPUT);
         }
         Object delta = choice.get("delta");
+        if (delta instanceof Map<?, ?> d) {
+            Object reasoning = d.get("reasoning_content") instanceof String ? d.get("reasoning_content") : d.get("reasoning");
+            if (reasoning instanceof String text) reasoningCharacters[0] += text.length();
+        }
         if (delta instanceof Map<?, ?> d && d.get("content") instanceof String content && !content.isEmpty()) {
             if (stopped[0]) throw new GenerationFailure(INVALID_MODEL_OUTPUT);
             if (first[0]) { first[0] = false; notify.run(); }
@@ -145,7 +168,9 @@ class ChatCompletionsClient implements ModelClient {
         }
         Object finish = choice.get("finish_reason");
         if (finish != null) {
-            if ("length".equals(finish)) throw new GenerationFailure(MODEL_OUTPUT_LIMIT);
+            if ("length".equals(finish)) throw new GenerationFailure(MODEL_OUTPUT_LIMIT,
+                    "PROVIDER_FINISH_LENGTH answer_chars=" + answer.length()
+                            + " reasoning_chars=" + reasoningCharacters[0]);
             if ("content_filter".equals(finish)) throw new GenerationFailure(MODEL_REFUSED);
             if (!"stop".equals(finish)) throw new GenerationFailure(INVALID_MODEL_OUTPUT);
             stopped[0] = true; // Repeated stop in a final usage chunk is valid.

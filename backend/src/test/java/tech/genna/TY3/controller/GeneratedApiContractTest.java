@@ -61,7 +61,7 @@ class GeneratedApiContractTest {
                         new TagController(tagService, currentUser), new AuthController(authService),
                         new MaterialController(materialService, currentUser),
                         new FileController(mock(FileStorageService.class), mock(MaterialRepository.class), currentUser),
-                        new MvpController(), new AttemptController(mock(tech.genna.TY3.service.attempt.AttemptService.class), currentUser), new QuizController(mock(tech.genna.TY3.service.quiz.QuizService.class), currentUser), new GenerationController(mock(tech.genna.TY3.service.generation.GenerationStore.class), currentUser, mock(GenerationParametersService.class)), new GenerationParametersController(mock(GenerationParametersService.class)))
+                        new UserController(currentUser, mock(tech.genna.TY3.service.user.PasswordService.class), mock(tech.genna.TY3.service.user.ProfileService.class)), new MvpController(), new AttemptController(mock(tech.genna.TY3.service.attempt.AttemptService.class), currentUser), new QuizController(mock(tech.genna.TY3.service.quiz.QuizService.class), currentUser), new GenerationController(mock(tech.genna.TY3.service.generation.GenerationStore.class), currentUser, mock(GenerationParametersService.class)), new GenerationParametersController(mock(GenerationParametersService.class)))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
     }
@@ -146,7 +146,6 @@ class GeneratedApiContractTest {
     @Test
     void unimplementedGeneratedEndpointsAreRegisteredAndReturn501() throws Exception {
         mockMvc.perform(get("/api/progress")).andExpect(status().isNotImplemented());
-        mockMvc.perform(get("/api/attempts")).andExpect(status().isNotImplemented());
         mockMvc.perform(get("/api/users/me/preferences")).andExpect(status().isNotImplemented());
     }
 

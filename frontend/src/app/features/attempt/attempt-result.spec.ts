@@ -7,7 +7,9 @@ import { AuthService } from '../../core/auth/auth.service';
 import { AttemptResultPage, formatDuration } from './attempt-result';
 
 it('formats elapsed time without wrapping hours', () => {
-  expect(formatDuration(765)).toBe('00:12:45');
+  expect(formatDuration(765)).toBe('12:45');
+  expect(formatDuration(3599)).toBe('59:59');
+  expect(formatDuration(3600)).toBe('01:00:00');
   expect(formatDuration(90061)).toBe('25:01:01');
 });
 
@@ -29,7 +31,7 @@ it('shows server counts, clears on route changes and distinguishes result errors
   });
   fixture.detectChanges();
   expect([...fixture.nativeElement.querySelectorAll('dd')].map((node: Element) => node.textContent))
-    .toEqual(['2', '1', '2', '5', '00:12:45', '—', '—', '—']);
+    .toEqual(['2', '1', '2', '5', '12:45', '—', '—', '—']);
   expect(fixture.nativeElement.querySelector('.badge').textContent).toContain('Пропущено · 0 / 1');
   expect(fixture.nativeElement.querySelector('.question.skipped .selected')).toBeNull();
   expect(fixture.nativeElement.querySelector('.question.skipped .empty').textContent).toContain('Не отвечено');
@@ -66,5 +68,30 @@ it('blocks duplicate repeat requests and preserves the old result on error', () 
   page.repeat('quiz');
   http.expectOne(url).flush({ attempt: { id: 'new' } }, { status: 201, statusText: 'Created' });
   expect(navigate).toHaveBeenCalledWith(['/attempts', 'new']);
+  http.verify();
+});
+
+it('shows all four multiple-choice option states using safe text and the server score', () => {
+  TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
+    { provide: ActivatedRoute, useValue: { paramMap: new BehaviorSubject(convertToParamMap({ attemptId: 'review' })) } }] });
+  const fixture = TestBed.createComponent(AttemptResultPage);
+  const http = TestBed.inject(HttpTestingController);
+  http.expectOne('/api/attempts/review/result').flush({
+    attemptId: 'review', quiz: { name: 'Тест' }, score: 0, scorePercent: 0, totalQuestions: 1,
+    correctCount: 0, incorrectCount: 1, skippedCount: 0, durationSeconds: 35,
+    items: [{
+      question: { id: 'q', position: 1, type: 'MULTIPLE_CHOICE', text: 'Вопрос',
+        options: ['a', 'b', 'c', 'd'].map(id => ({ id, text: '<img src=x>' + id })) },
+      selectedOptionIds: ['a', 'b'], correctOptionIds: ['a', 'c'], outcome: 'INCORRECT', score: 0,
+    }],
+  });
+  fixture.detectChanges();
+  const options = [...fixture.nativeElement.querySelectorAll('.option-review .answer')] as HTMLElement[];
+  expect(options).toHaveLength(4);
+  expect(options.map(option => option.querySelector('small')?.textContent)).toEqual([
+    'Выбран · верный', 'Выбран · неверный', 'Не выбран · верный', 'Не выбран · неверный',
+  ]);
+  expect(fixture.nativeElement.querySelector('img')).toBeNull();
+  expect(fixture.nativeElement.querySelector('.badge').textContent).toContain('0 / 1');
   http.verify();
 });

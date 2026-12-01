@@ -4,6 +4,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 import tech.genna.TY3.api.model.AttemptCompletion;
+import tech.genna.TY3.api.model.AttemptPage;
+import tech.genna.TY3.api.model.AttemptHistoryItem;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import java.time.OffsetDateTime;
@@ -16,6 +18,36 @@ public class AttemptRepository {
     private final ObjectMapper json;
     public record Attempt(UUID id, UUID owner, UUID quizId, JsonNode quiz, JsonNode questions,
                           JsonNode answers, String status, OffsetDateTime startedAt) {}
+    public AttemptPage history(UUID owner,int page,int size) {
+        // Count and page share one database snapshot, including empty/out-of-range pages.
+        var items=new ArrayList<AttemptHistoryItem>();
+        return jdbc.query("""
+                WITH completed AS MATERIALIZED (
+                    SELECT id, quiz_id, result_json, completed_at FROM attempts
+                    WHERE user_id=? AND status='COMPLETED'
+                )
+                SELECT c.total, p.id, p.result_json, p.completed_at,
+                    EXISTS(SELECT 1 FROM quizzes q WHERE q.id=p.quiz_id AND q.user_id=?) AS quiz_available
+                FROM (SELECT count(*) AS total FROM completed) c
+                LEFT JOIN LATERAL (
+                    SELECT * FROM completed ORDER BY completed_at DESC, id DESC LIMIT ? OFFSET ?
+                ) p ON true
+                ORDER BY p.completed_at DESC, p.id DESC
+                """, rs -> {
+            long total=0;
+            while(rs.next()) {
+                total=rs.getLong("total");
+                UUID id=rs.getObject("id",UUID.class);
+                if(id==null) continue;
+                var saved=json.readValue(rs.getString("result_json"),AttemptCompletion.class);
+                items.add(new AttemptHistoryItem().id(id).quiz(saved.getQuiz())
+                        .completedAt(rs.getObject("completed_at",OffsetDateTime.class))
+                        .score(saved.getScore()).scorePercent(saved.getScorePercent())
+                        .quizAvailable(rs.getBoolean("quiz_available")));
+            }
+            return new AttemptPage().items(items).page(page).size(size).totalElements(total);
+        },owner,owner,size,(long)page*size);
+    }
     public Optional<Attempt> find(UUID id, UUID owner, boolean lock) {
         return jdbc.query("SELECT * FROM attempts WHERE id=? AND user_id=?" + (lock ? " FOR UPDATE" : ""),
                 (rs, n) -> new Attempt(rs.getObject("id", UUID.class), owner, rs.getObject("quiz_id", UUID.class),

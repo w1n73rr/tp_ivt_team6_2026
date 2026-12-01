@@ -12,7 +12,7 @@ public class MlConfiguration {
             @Value("${ml.provider:${ML_PROVIDER:openrouter}}") String provider,
             @Value("${CLOUDRU_API_KEY:}") String cloudKey,
             @Value("${CLOUDRU_MODEL:deepseek-ai/DeepSeek-V4-Flash}") String cloudModel,
-            @Value("${CLOUDRU_TIMEOUT_SECONDS:90}") long cloudTimeout,
+            @Value("${CLOUDRU_TIMEOUT_SECONDS:120}") long cloudTimeout,
             @Value("${CLOUDRU_MAX_OUTPUT_TOKENS:12000}") int cloudOutput,
             @Value("${ml.openrouter.api-key:${OPENROUTER_API_KEY:}}") String key,
             @Value("${ml.openrouter.model:${OPENROUTER_MODEL:nvidia/nemotron-3.5-super-vl:free}}") String model,

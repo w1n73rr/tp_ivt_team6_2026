@@ -28,8 +28,15 @@ public class User implements UserDetails {
     @Column(unique = true, nullable = false)
     private String email;
 
+    @Column(length = 100)
+    private String displayName;
+
     @Column(nullable = false)
+    @ToString.Exclude
     private String password;
+
+    @Column(nullable = false)
+    private long sessionVersion;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)

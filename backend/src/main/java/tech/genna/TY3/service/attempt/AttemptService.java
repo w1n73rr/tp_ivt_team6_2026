@@ -29,6 +29,12 @@ public class AttemptService {
     }
     public record StartOutcome(AttemptDetail detail, boolean created) {}
 
+    public AttemptPage history(UUID owner,Integer page,Integer size) {
+        int number=page==null?0:page, limit=size==null?20:size;
+        if(number<0 || limit<1 || limit>100) throw error(400,"INVALID_PAGINATION");
+        return database(() -> attempts.history(owner,number,limit));
+    }
+
     public StartOutcome start(UUID quizId, UUID owner, String key) {
         final String normalizedKey;
         try {

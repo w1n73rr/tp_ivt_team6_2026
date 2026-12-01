@@ -10,14 +10,15 @@
         }
       </div>
             <div class="header-actions">
-        <a class="back" routerLink="/tests">К тестам</a>
+        <a class="back" [routerLink]="fromHistory ? '/history' : '/tests'">{{ fromHistory ? 'Назад к истории' : 'К тестам' }}</a>
         @if (view.kind === 'ready') {
-          <button type="button" class="back primary" [disabled]="repeating() || !!activeAttempt()" (click)="repeat(view.result.quiz.id)">
+          <button type="button" class="back primary" [disabled]="sourceUnavailable || repeating() || !!activeAttempt()" (click)="repeat(view.result.quiz.id)">
             {{ repeating() ? 'Открываем…' : 'Пройти ещё раз' }}
           </button>
         }
       </div>
     </header>
+    @if (sourceUnavailable) { <p>Исходный тест недоступен для повторного прохождения</p> }
     @if (repeatError()) { <p role="alert">Не удалось открыть попытку. Попробуйте ещё раз.</p> }
     @if (activeAttempt(); as id) {
       <div class="panel message">
@@ -53,6 +54,18 @@
             <article class="panel question" [class.correct]="item.outcome === 'CORRECT'" [class.incorrect]="item.outcome === 'INCORRECT'" [class.skipped]="item.outcome === 'SKIPPED'">
               <div class="question-header"><strong>Вопрос {{ item.question.position }}</strong><span class="badge">{{ outcomes[item.outcome] }} · {{ item.score }} / 1</span></div>
               <h3>{{ item.question.text }}</h3>
+              @if (item.question.type === 'MULTIPLE_CHOICE') {
+                <div class="option-review">
+                  @for (option of item.question.options; track option.id) {
+                    @let selected = item.selectedOptionIds.includes(option.id);
+                    @let correct = item.correctOptionIds.includes(option.id);
+                    <div class="answer" [class.expected]="correct" [class.selected]="selected && !correct" [class.empty]="!selected && !correct">
+                      <span>{{ option.text }}</span>
+                      <small>{{ selected ? (correct ? 'Выбран · верный' : 'Выбран · неверный') : (correct ? 'Не выбран · верный' : 'Не выбран · неверный') }}</small>
+                    </div>
+                  }
+                </div>
+              } @else {
               <div class="answer-columns">
                 <div><h4>Ваш ответ</h4>
                   @for (answer of answers(item, item.selectedOptionIds); track $index) {
@@ -65,6 +78,7 @@
                   }
                 </div>
               </div>
+              }
             </article>
           }
         }

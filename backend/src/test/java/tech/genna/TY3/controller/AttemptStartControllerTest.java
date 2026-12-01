@@ -44,6 +44,14 @@ class AttemptStartControllerTest {
         when(user.get()).thenThrow(new AuthenticationCredentialsNotFoundException("Required"));
         mvc.perform(post("/api/quizzes/{id}/attempts",quiz).header("Idempotency-Key",key)).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/attempts/{id}",id)).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/attempts")).andExpect(status().isUnauthorized());
         verifyNoInteractions(service);
+    }
+    @Test void historyUsesPrincipalDespiteForeignQueryParameters() throws Exception {
+        when(service.history(owner,0,20)).thenReturn(new AttemptPage().items(List.of()).page(0).size(20).totalElements(0L));
+        mvc.perform(get("/api/attempts").param("userId",UUID.randomUUID().toString()).param("status","IN_PROGRESS"))
+                .andExpect(status().isOk()).andExpect(header().string("Cache-Control","no-store"))
+                .andExpect(jsonPath("$.items").isEmpty()).andExpect(jsonPath("$.totalElements").value(0));
+        verify(service).history(owner,0,20);
     }
 }

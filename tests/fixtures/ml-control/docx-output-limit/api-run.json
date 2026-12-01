@@ -1,0 +1,45 @@
+{
+  "result": "PASSED",
+  "questionCount": 10,
+  "difficulty": "MEDIUM",
+  "questionType": "MULTIPLE_CHOICE",
+  "jobId": "6693ddd9-f3f2-4874-b85a-1b699f97397e",
+  "status": "COMPLETED",
+  "quizId": "6693ddd9-f3f2-4874-b85a-1b699f97397e",
+  "savedQuestionCount": 10,
+  "durationSeconds": 223,
+  "date": "2026-11-30",
+  "baseRevision": "a49682bb03fdb932be21a962b34fa0ec88a34311",
+  "environment": "local existing Compose tp_ivt_team6_2026",
+  "provider": "cloudru",
+  "model": "deepseek-ai/DeepSeek-V4-Flash",
+  "maxOutputTokens": 12000,
+  "providerTimeoutSeconds": 120,
+  "totalMlTimeoutSeconds": 240,
+  "schemaValidated": true,
+  "sourceIdsNormalized": true,
+  "calls": [
+    {
+      "elapsedMs": 46075,
+      "answerChars": 8300,
+      "reasoningChars": 15264
+    },
+    {
+      "elapsedMs": 106405,
+      "answerChars": 411,
+      "reasoningChars": 37263
+    },
+    {
+      "elapsedMs": 28414,
+      "answerChars": 8685,
+      "reasoningChars": 10059
+    },
+    {
+      "elapsedMs": 38050,
+      "answerChars": 30,
+      "reasoningChars": 12293
+    }
+  ],
+  "jarSha256": "12c46f32a2d44fdc0d07b789ff668a19e0db7612f7ee1befc14d1a25a3154978",
+  "imageId": "sha256:b53b72ae1793bc55137d17cb3d35765c8d370c88d8df7005e70eab6180f7fa7d"
+}

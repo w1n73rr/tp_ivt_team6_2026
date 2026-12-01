@@ -2,9 +2,13 @@
 
 Основное описание модуля, схема, промпт и JSON — [ML.md](ML.md). Эта страница дополняет его настройкой Cloud.ru.
 
-Ветка `feature/tpivt6_26-64-cloudru` перенесена на актуальный dev Сферы `c009a53`.
+Подключение Cloud.ru принято в dev в рамках ML-64/126.
 Контракт `QuizGenerator.generate`, M1 v2, этапы и ошибки использует существующий backend.
 Провайдер выбирается явно. Автоматического переключения между провайдерами нет.
+
+Актуальные лимиты для 10 вопросов: 12000 токенов и 120 секунд на обращение.
+Проверьте явные значения в серверном `.env`: старые 4000/8000 перекрывают defaults.
+Причины, замеры и повторная проверка DOCX: [ML-163.md](ML-163.md).
 
 ## Выбор модели
 
@@ -33,7 +37,7 @@ Cloud.ru → Пользователи → Сервисные аккаунты �
 ML_PROVIDER=cloudru
 CLOUDRU_API_KEY=<Key Secret>
 CLOUDRU_MODEL=deepseek-ai/DeepSeek-V4-Flash
-CLOUDRU_TIMEOUT_SECONDS=90
+CLOUDRU_TIMEOUT_SECONDS=120
 CLOUDRU_MAX_OUTPUT_TOKENS=12000
 ```
 
@@ -48,13 +52,15 @@ CLOUDRU_MAX_OUTPUT_TOKENS=12000
 
 ```powershell
 $env:ML_EXPORT_SANDBOX='true'
+$env:ML_SANDBOX_COUNT='10' # 5 по умолчанию; 10 для дефекта DOCX/multiple-choice
 .\backend\gradlew.bat -p backend test --tests '*CloudRuSandboxTest' --rerun-tasks
 Remove-Item Env:ML_EXPORT_SANDBOX
+Remove-Item Env:ML_SANDBOX_COUNT
 ```
 
 Файлы находятся в `backend/build/cloudru-sandbox/`.
 В песочнице выбранной модели вставьте `*-system.txt` в системную инструкцию,
-`*-user.json` в пользовательское сообщение. Temperature 0.2, max_tokens 4000.
+`*-user.json` в пользовательское сообщение. Temperature 0.2, max_tokens 12000.
 Начинайте новый диалог для каждого сценария. Сохраните полный ответ и расход токенов.
 Песочница показывает ответ модели. Проверку JSON, review и запись в БД проверяем через модуль/API.
 
@@ -74,7 +80,7 @@ $env:ML_LIVE_DIFFICULTY='medium'
 ```
 
 Имя существующего live-теста сохранено для совместимости команд.
-В режиме cloudru он вызывает CloudRuClient с лимитом CLOUDRU_MAX_OUTPUT_TOKENS (по умолчанию 8000) выходных токенов
+В режиме cloudru он вызывает CloudRuClient с лимитом CLOUDRU_MAX_OUTPUT_TOKENS (по умолчанию 12000) выходных токенов
 на обращение и расчётным бюджетом ML_LIVE_BUDGET_RUB=10 на весь процесс теста.
 Оценка консервативна: один входной токен на байт UTF-8 плюс весь лимит выхода,
 по приведённому тарифу Flash. При изменении тарифа обновите расчёт перед запуском.

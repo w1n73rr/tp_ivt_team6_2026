@@ -2,6 +2,12 @@ name: Реальная генерация DEV
 
 on:
   workflow_dispatch:
+    inputs:
+      scenario:
+        description: 'Контрольный сценарий реального ML (платный, только вручную)'
+        type: choice
+        options: [smoke, docx-10-multiple]
+        default: smoke
 
 permissions:
   contents: read
@@ -54,7 +60,21 @@ jobs:
           esac
           docker compose up -d --no-build --wait --wait-timeout 300
       - name: Настоящая генерация через API и проверка сохранения
-        run: node tests/checks/generation-check.mjs --base-url http://localhost:18085 --file tests/ui/src/test/resources/generation/lecture.txt
+        env:
+          ML_CHECK_SCENARIO: ${{ inputs.scenario }}
+        run: |
+          node --input-type=module <<'JS'
+          import { checkGeneration } from './tests/checks/generation-check.mjs';
+          const docx = process.env.ML_CHECK_SCENARIO === 'docx-10-multiple';
+          await checkGeneration({
+            baseUrl: 'http://localhost:18085',
+            file: docx ? 'tests/fixtures/ml-control/docx-output-limit/lecture.docx'
+              : 'tests/ui/src/test/resources/generation/lecture.txt',
+            questionCount: docx ? 10 : 5,
+            questionType: docx ? 'MULTIPLE_CHOICE' : 'SINGLE_CHOICE',
+            difficulty: 'MEDIUM'
+          });
+          JS
       - name: Безопасная диагностика ошибки модели
         if: failure()
         run: |

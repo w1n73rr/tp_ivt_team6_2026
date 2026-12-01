@@ -280,6 +280,9 @@ jobs:
           curl --fail --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:13002/ >/dev/null
       - name: Браузерные тесты на работающем приложении
         if: needs.changes.outputs.browser == 'true'
+        env:
+          UI_PASSING_BASE_URL: http://localhost:13002
+          UI_PASSING_VERSION: ${{ github.sha }}
         run: ./backend/gradlew -p tests/ui test -Dui.headless=true -Dui.baseUrl=http://localhost:18085 -Dui.controlledBaseUrl=http://localhost:13002 -Dui.controlUrl=http://127.0.0.1:18084 -Dui.excludeTags=live-ml --no-daemon --console=plain
       - name: Журналы тестовых сервисов при ошибке
         if: failure()
