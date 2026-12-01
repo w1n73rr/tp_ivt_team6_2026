@@ -52,6 +52,11 @@ Docker изначально был недоступен, дальнейшая п
 Закрытие карточки требует PR со ссылкой на задачу, зелёного CI конкретного commit,
 ревью и аппрува другого участника, обратной ссылки в карточке и обновления Сфера.Знания.
 Эти внешние подтверждения пока не получены; аудит всей истории Git на секреты не выполнен.
+## История завершённых попыток
+
+`GET /api/attempts` возвращает только завершённые попытки владельца Bearer JWT.
+Формат, проверки и сценарий запуска: [backend/ATTEMPT-HISTORY.md](backend/ATTEMPT-HISTORY.md).
+Новых переменных окружения нет; локальный запуск через Docker Compose описан ниже.
 
 Backend CRUD сохранённых тестов: `GET /api/quizzes`, `GET/PATCH/DELETE /api/quizzes/{id}`.
 Использует существующую генерацию и единый механизм записи результата.
@@ -294,6 +299,8 @@ curl -fsS http://127.0.0.1/ >/dev/null
 Подробности и границы проверки — [frontend/CRUD-INTEGRATION.md](frontend/CRUD-INTEGRATION.md).
 
 Подключение Cloud.ru Foundation Models и проверка модели описаны в [backend/CLOUDRU.md](backend/CLOUDRU.md).
+Проверка DOCX / 10 вопросов с несколькими ответами, замеры лимита вывода и таймаута:
+[разбор №163](backend/ML-163.md), [материал и API-команда](tests/fixtures/ml-control/docx-output-limit/README.md).
 
 Контрольные материалы, результаты оценки ML и команды повторения описаны в [backend/ML-QUALITY-CONTROL.md](backend/ML-QUALITY-CONTROL.md).
 

@@ -840,19 +840,24 @@ paths:
     get:
       tags: [Attempts]
       operationId: listAttempts
-      summary: Получить историю попыток и незавершённые тренировки
+      summary: Получить завершённые попытки текущего пользователя
+      description: 'Владелец определяется только по Bearer-сессии. Только COMPLETED; каждый повтор — отдельная запись. Параметры userId и status не поддерживаются и не меняют выборку. Снимки названия и балла сохраняются после удаления теста/материала. quizAvailable показывает возможность повтора на момент чтения. Cache-Control: no-store.'
       parameters:
         - { $ref: '#/components/parameters/Page' }
         - { $ref: '#/components/parameters/Size' }
-        - { name: status, in: query, schema: { $ref: '#/components/schemas/AttemptStatus' } }
       responses:
         '200':
-          description: История по startedAt убыванию; при равенстве по id
+          description: 'Порядок completedAt DESC, id DESC (UUID PostgreSQL). Пустая история или страница за пределами списка: items=[], totalElements содержит общее число завершённых попыток.'
           content:
             application/json:
               schema: { $ref: '#/components/schemas/AttemptPage' }
         '400': { $ref: '#/components/responses/BadRequest' }
-        '501': { $ref: '#/components/responses/NotImplemented' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '503':
+          description: ATTEMPT_STORAGE_UNAVAILABLE
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
         default: { $ref: '#/components/responses/Error' }
   /api/attempts/{attemptId}:
     get:
@@ -1506,11 +1511,21 @@ components:
         questions: { type: array, items: { $ref: '#/components/schemas/Question' } }
         answers: { type: array, items: { $ref: '#/components/schemas/SavedAnswer' } }
         currentPosition: { type: integer, minimum: 1, description: 'Первый вопрос без сохранённого ответа или последний вопрос' }
+    AttemptHistoryItem:
+      type: object
+      required: [id, quiz, completedAt, score, scorePercent, quizAvailable]
+      properties:
+        id: { type: string, format: uuid }
+        quiz: { $ref: '#/components/schemas/QuizSummary' }
+        completedAt: { type: string, format: date-time }
+        score: { type: integer, minimum: 0, description: Число правильных ответов }
+        scorePercent: { type: number, format: double, minimum: 0, maximum: 100 }
+        quizAvailable: { type: boolean, description: 'false — исходный тест недоступен для повтора; сохранённый результат доступен по ID попытки' }
     AttemptPage:
       type: object
       required: [items, page, size, totalElements]
       properties:
-        items: { type: array, items: { $ref: '#/components/schemas/AttemptSummary' } }
+        items: { type: array, items: { $ref: '#/components/schemas/AttemptHistoryItem' } }
         page: { type: integer, minimum: 0 }
         size: { type: integer, minimum: 1, maximum: 100 }
         totalElements: { type: integer, format: int64, minimum: 0 }

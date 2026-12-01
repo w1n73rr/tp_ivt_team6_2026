@@ -31,7 +31,9 @@ type State = { kind: 'loading' | 'error' | 'unavailable' | 'unfinished' } |
   { kind: 'ready'; result: Result };
 
 export function formatDuration(seconds: number): string {
-  return [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
+  const hours = Math.floor(seconds / 3600);
+  const minutesAndSeconds = [Math.floor(seconds / 60) % 60, seconds % 60];
+  return (hours ? [hours, ...minutesAndSeconds] : minutesAndSeconds)
     .map(value => String(value).padStart(2, '0')).join(':');
 }
 

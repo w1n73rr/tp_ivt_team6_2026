@@ -42,6 +42,13 @@ class DocumentTextExtractorTest {
         assertEquals("Учебный текст", extract(docx("<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:body><w:p><w:r><w:t>Учебный текст</w:t></w:r></w:p></w:body></w:document>"), "DOCX"));
         assertEquals("Учебный текст", extract("\uFEFFУчебный текст\n".getBytes(StandardCharsets.UTF_8), "TXT"));
     }
+    @Test void controlDocxPreservesTheWholeLectureUsedByTheLiveRegression() throws Exception {
+        var root = java.nio.file.Path.of("..", "tests");
+        byte[] file = java.nio.file.Files.readAllBytes(root.resolve("fixtures/ml-control/docx-output-limit/lecture.docx"));
+        String expected = java.nio.file.Files.readString(root.resolve("ui/src/test/resources/generation/lecture.txt"))
+                .replace("\r\n", "\n").strip();
+        assertEquals(expected, extract(file, "DOCX"));
+    }
     @Test void rejectsScanProtectedPdfAndUnreadableDocuments() throws Exception {
         fails("DOCUMENT_NO_TEXT", pdf(false, false), "PDF");
         fails("DOCUMENT_PROTECTED", pdf(true, true), "PDF");

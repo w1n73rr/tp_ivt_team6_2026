@@ -1,6 +1,6 @@
 # ML/LLM — генерация тестов по учебному материалу
 
-Обновлено 18 ноября 2026 года. Документ предназначен разработчику, тестировщику и участнику, который принимает сопровождение ML. Изменения Cloud.ru находятся в PR feature/tpivt6_26-64-cloudru → dev. Пока PR не принят, для воспроизведения Cloud.ru нужна эта ветка. Проверенная база — dev c009a53, версия production-кода ML — 101fef7.
+Обновлено 30 ноября 2026 года. Документ предназначен разработчику, тестировщику и участнику, который принимает сопровождение ML. Подключение Cloud.ru принято в dev. Исправление диагностики и согласование лимитов для DOCX / 10 multiple-choice готовятся в ветке fix/tpivt6_26-163-docx-output-limit от dev a49682b. Замеры, проверки и ограничения приёмки: [ML-163.md](ML-163.md).
 
 ## Зачем нужен модуль
 
@@ -271,8 +271,8 @@ Explain each answer using the source. Output no Markdown.
 ML_PROVIDER=cloudru
 CLOUDRU_API_KEY=<Key Secret сервисного аккаунта Foundation Models>
 CLOUDRU_MODEL=deepseek-ai/DeepSeek-V4-Flash
-CLOUDRU_TIMEOUT_SECONDS=90
-CLOUDRU_MAX_OUTPUT_TOKENS=8000
+CLOUDRU_TIMEOUT_SECONDS=120
+CLOUDRU_MAX_OUTPUT_TOKENS=12000
 ML_TOTAL_TIMEOUT_SECONDS=240
 ML_MAX_INPUT_CHARS=60000
 GENERATION_WORKERS=1

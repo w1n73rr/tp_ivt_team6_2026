@@ -21,7 +21,7 @@ class CloudRuSandboxTest {
                 Files.writeString(folder.resolve(type + "-user.json"), user);
                 Files.writeString(folder.resolve(type + "-request.json"), Json.write(Map.of(
                         "model", "deepseek-ai/DeepSeek-V4-Flash", "stream", true,
-                        "temperature", 0.2, "max_tokens", 4000,
+                        "temperature", 0.2, "max_tokens", 12000,
                         "response_format", Map.of("type", "json_object"),
                         "messages", List.of(Map.of("role", "system", "content", system),
                                 Map.of("role", "user", "content", user)))));
@@ -29,7 +29,7 @@ class CloudRuSandboxTest {
             throw new GenerationFailure(GenerationFailure.Code.CANCELLED);
         };
         var request = new GenerationRequest("cloudru-" + type, "qa-lecture", material,
-                5, GenerationRequest.Difficulty.medium, type);
+                Integer.parseInt(System.getenv().getOrDefault("ML_SANDBOX_COUNT", "5")), GenerationRequest.Difficulty.medium, type);
         assertEquals(GenerationFailure.Code.CANCELLED, assertThrows(GenerationFailure.class,
                 () -> new QuizGenerator(capture, 60000).generate(request, event -> {})).code());
         assertTrue(Files.size(folder.resolve(type + "-request.json")) > 1000);

@@ -146,7 +146,6 @@ class GeneratedApiContractTest {
     @Test
     void unimplementedGeneratedEndpointsAreRegisteredAndReturn501() throws Exception {
         mockMvc.perform(get("/api/progress")).andExpect(status().isNotImplemented());
-        mockMvc.perform(get("/api/attempts")).andExpect(status().isNotImplemented());
         mockMvc.perform(get("/api/users/me/preferences")).andExpect(status().isNotImplemented());
     }
 
