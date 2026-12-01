@@ -1,0 +1,52 @@
+{
+  "environment": "Local Edge, localhost:3000, existing tp_ivt_team6_2026; existing backend, no migrations",
+  "timings": [
+    {
+      "run": 1,
+      "clickToListMs": 881,
+      "status": 200,
+      "items": 0,
+      "resource": [
+        {
+          "durationMs": 21,
+          "transferBytes": 312
+        }
+      ]
+    },
+    {
+      "run": 2,
+      "clickToListMs": 862,
+      "status": 200,
+      "items": 0,
+      "resource": [
+        {
+          "durationMs": 16,
+          "transferBytes": 312
+        }
+      ]
+    },
+    {
+      "run": 3,
+      "clickToListMs": 878,
+      "status": 200,
+      "items": 0,
+      "resource": [
+        {
+          "durationMs": 17,
+          "transferBytes": 312
+        }
+      ]
+    }
+  ],
+  "checks": [
+    "Four working action links",
+    "Unsupported functions hidden",
+    "Загрузить материал → /materials/upload",
+    "Создать тест → /materials",
+    "Открыть тесты → /tests",
+    "Loading, controlled API failure, retry and real empty list",
+    "No horizontal overflow at 390px",
+    "Material link activated by keyboard",
+    "Logout and protected dashboard"
+  ]
+}
