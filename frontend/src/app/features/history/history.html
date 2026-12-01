@@ -16,16 +16,14 @@
             <div class="message"><h3>История пока пуста</h3><p>Здесь появятся результаты завершённых тестов.</p><a routerLink="/tests">К тестам</a></div>
           } @else {
             <div class="table-wrap"><table>
-              <thead><tr><th>Название теста</th><th>Материал / тема</th><th>Вопросы</th><th>Результат</th><th>Дата прохождения</th><th>Действие</th></tr></thead>
+              <thead><tr><th>Название теста</th><th>Результат</th><th>Дата прохождения</th><th>Действие</th></tr></thead>
               <tbody>
                 @for (item of view.data.items; track item.id) {
                   <tr>
                     <th scope="row"><strong>{{ item.quiz.name }}</strong><small>Попытка завершена</small>@if (!item.quizAvailable) { <small>Исходный тест удалён или недоступен</small> }</th>
-                    <td>{{ item.quiz.materialName }}<small>{{ item.quiz.subjectName }}</small></td>
-                    <td>{{ item.quiz.questionCount }}</td>
                     <td><span class="score">{{ item.scorePercent }}%</span><small>{{ item.score }} / {{ item.quiz.questionCount }}</small></td>
                     <td>{{ item.completedAt | date:'dd.MM.yyyy, HH:mm' }}<small>Завершено</small></td>
-                    <td><a class="result-link" [routerLink]="['/attempts', item.id, 'result']" [queryParams]="item.quizAvailable ? {} : { sourceUnavailable: '1' }">Результат</a></td>
+                    <td><a class="result-link" [routerLink]="['/attempts', item.id, 'result']" [queryParams]="{ from: 'history', sourceUnavailable: item.quizAvailable ? null : '1' }">Посмотреть результат</a></td>
                   </tr>
                 }
               </tbody>

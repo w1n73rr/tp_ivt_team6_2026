@@ -22,7 +22,7 @@ describe('History page', () => {
     expect(fixture.nativeElement.querySelectorAll('tbody tr')).toHaveLength(2);
     expect(fixture.nativeElement.querySelector('img')).toBeNull();
     expect([...fixture.nativeElement.querySelectorAll('.result-link')].map((link: unknown) =>
-      (link as HTMLAnchorElement).getAttribute('href'))).toEqual(['/attempts/a/result?sourceUnavailable=1', '/attempts/b/result?sourceUnavailable=1']);
+      (link as HTMLAnchorElement).getAttribute('href'))).toEqual(['/attempts/a/result?from=history&sourceUnavailable=1', '/attempts/b/result?from=history&sourceUnavailable=1']);
     TestBed.inject(AuthService).logout();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('tbody')).toBeNull();
