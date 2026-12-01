@@ -21,4 +21,13 @@ class JwtSessionVersionTest {
         assertFalse(jwt.isTokenValid(second, user));
         assertTrue(jwt.isTokenValid(jwt.generateToken(user), user));
     }
-}
+    @Test void reusedUsernameDoesNotAcceptPreviousOwnersToken() {
+        var jwt = new JwtServiceImpl();
+        ReflectionTestUtils.setField(jwt, "secretKey", java.util.UUID.randomUUID().toString());
+        ReflectionTestUtils.setField(jwt, "jwtExpiration", 3600000L);
+        var original = User.builder().id(java.util.UUID.randomUUID()).username("reusable").build();
+        var replacement = User.builder().id(java.util.UUID.randomUUID()).username("reusable").build();
+        String token = jwt.generateToken(original);
+        assertTrue(jwt.isTokenValid(token, original));
+        assertFalse(jwt.isTokenValid(token, replacement));
+    }}

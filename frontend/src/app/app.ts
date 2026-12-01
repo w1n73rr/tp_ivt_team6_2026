@@ -22,7 +22,7 @@ export class App {
   );
   readonly isAuthPage = computed(
     () =>
-      ['/login', '/register', '/dashboard', '/tests', '/history'].includes(this.url().split(/[?#]/)[0]) ||
+      ['/login', '/register', '/dashboard', '/tests', '/history', '/profile'].includes(this.url().split(/[?#]/)[0]) ||
       this.url().startsWith('/materials') ||
       this.url().startsWith('/attempts/'),
   );
