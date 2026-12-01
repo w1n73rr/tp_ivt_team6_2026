@@ -12,7 +12,7 @@
             <div class="header-actions">
         <a class="back" routerLink="/tests">К тестам</a>
         @if (view.kind === 'ready') {
-          <button type="button" class="back primary" [disabled]="repeating() || !!activeAttempt()" (click)="repeat(view.result.quiz.id)">
+          <button type="button" class="back primary" [disabled]="sourceUnavailable || repeating() || !!activeAttempt()" (click)="repeat(view.result.quiz.id)">
             {{ repeating() ? 'Открываем…' : 'Пройти ещё раз' }}
           </button>
         }

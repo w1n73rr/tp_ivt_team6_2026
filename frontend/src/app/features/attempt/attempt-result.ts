@@ -84,6 +84,7 @@ export class AttemptResultPage {
     });
   }
 
+  readonly sourceUnavailable = inject(ActivatedRoute).snapshot?.queryParamMap?.get('sourceUnavailable') === '1';
   readonly state = signal<State>({ kind: 'loading' });
   readonly retry = new Subject<void>();
   readonly formatDuration = formatDuration;
