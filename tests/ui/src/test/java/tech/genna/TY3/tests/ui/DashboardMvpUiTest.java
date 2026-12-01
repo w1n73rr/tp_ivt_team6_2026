@@ -37,6 +37,9 @@ class DashboardMvpUiTest {
         for (String text : new String[]{"Уведомления", "тренировк", "успеваемость", "Пройдено тестов", "Изучено вопросов"}) {
             assertFalse($("main").text().toLowerCase().contains(text.toLowerCase()), text);
         }
+        $$(".stats strong").shouldHave(size(4));
+        $$(".stats strong").forEach(count -> count.shouldHave(exactText("0")));
+        $$(".days li").shouldHave(size(7));
         screenshot("155-after-desktop");
         $(".actions a[href='/materials/upload']").click();
         $("h1").shouldHave(exactText("Загрузка материала"));
@@ -68,5 +71,3 @@ class DashboardMvpUiTest {
         $("nav[aria-label='Разделы приложения']").shouldNot(exist);
     }
 }
-
-

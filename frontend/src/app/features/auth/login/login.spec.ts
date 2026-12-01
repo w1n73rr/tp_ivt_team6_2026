@@ -1,3 +1,5 @@
+import { DashboardApi } from '../../dashboard/dashboard.api';
+import { of as dashboardOf } from 'rxjs';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -13,7 +15,7 @@ describe('Login navigation', () => {
   let login: Login;
   beforeEach(async () => {
     TestBed.configureTestingModule({
-      providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()]
+      providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting(), {provide: DashboardApi, useValue: {summary: () => dashboardOf({materialCount:0,quizCount:0,questionCount:0,completedAttemptCount:0,timezone:'UTC',activity:[]})}}]
     });
     http = TestBed.inject(HttpTestingController);
     harness = await RouterTestingHarness.create();

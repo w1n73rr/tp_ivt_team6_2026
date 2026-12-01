@@ -1,0 +1,7 @@
+{
+  "checks": [
+    "History API 200 and route opens",
+    "Display name update and reload persistence",
+    "No sidebar horizontal overflow while hovering each item"
+  ]
+}
