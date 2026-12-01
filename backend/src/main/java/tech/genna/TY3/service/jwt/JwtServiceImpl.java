@@ -24,6 +24,8 @@ public class JwtServiceImpl implements JwtService {
     public String generateToken(UserDetails userDetails) {
         return Jwts.builder()
                 .subject(userDetails.getUsername())
+                .id(java.util.UUID.randomUUID().toString())
+                .claim("sv", userDetails instanceof tech.genna.TY3.entity.User user ? user.getSessionVersion() : 0L)
                 .issuedAt(new Date())
                 .expiration(new Date(System.currentTimeMillis() + jwtExpiration))
                 .signWith(getSignInKey())
@@ -36,7 +38,11 @@ public class JwtServiceImpl implements JwtService {
 
     public boolean isTokenValid(String token, UserDetails userDetails) {
         final String username = extractUsername(token);
-        return username.equals(userDetails.getUsername()) && !isTokenExpired(token);
+        Number version = extractClaim(token, claims -> claims.get("sv", Number.class));
+        long currentVersion = userDetails instanceof tech.genna.TY3.entity.User user ? user.getSessionVersion() : 0L;
+        // Tokens issued before the migration belong to version zero.
+        return username.equals(userDetails.getUsername()) && !isTokenExpired(token)
+                && (version == null ? 0L : version.longValue()) == currentVersion;
     }
 
     private boolean isTokenExpired(String token) {
