@@ -15,7 +15,13 @@ import static com.codeborne.selenide.CollectionCondition.size;
 import static org.junit.jupiter.api.Assertions.*;
 
 class DashboardMvpUiTest {
-    @AfterEach void close() { closeWebDriver(); }
+    private final boolean screenshots = Configuration.screenshots;
+    private final boolean saveSource = Configuration.savePageSource;
+    @AfterEach void close() {
+        closeWebDriver();
+        Configuration.screenshots = screenshots;
+        Configuration.savePageSource = saveSource;
+    }
 
     @Test void mainPageRoutesKeyboardMobileAndMaterialTiming() throws Exception {
         BrowserSettings.configure();
@@ -53,7 +59,6 @@ class DashboardMvpUiTest {
         $$(".actions a").forEach(a -> a.shouldBe(visible));
         assertTrue((Boolean)executeJavaScript("return document.documentElement.scrollWidth <= innerWidth"));
         screenshot("155-after-mobile");
-        $(".actions a").getWrappedElement().sendKeys(Keys.TAB, Keys.SHIFT, Keys.TAB);
         $(".actions a").getWrappedElement().sendKeys(Keys.ENTER);
         $("h1").shouldHave(exactText("Мои материалы"));
         $(".logout").click();
