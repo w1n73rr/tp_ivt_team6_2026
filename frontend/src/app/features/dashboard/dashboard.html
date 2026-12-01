@@ -1,62 +1,54 @@
 <app-materials-shell active="dashboard">
-    <header>
-      <div>
-        <h1>Здравствуйте!</h1>
-        <p>Продолжим подготовку к экзаменам</p>
+  <header>
+    <h1>Здравствуйте!</h1>
+    <p>Продолжим подготовку к экзаменам</p>
+  </header>
+  <h2>Быстрые действия</h2>
+  <section class="actions" aria-label="Быстрые действия">
+    <a routerLink="/materials">
+      <span class="action-icon"><app-figma-icon name="folder" /></span>
+      <div><b>Мои материалы</b><small>Откройте список загруженных материалов</small></div>
+    </a>
+    <a routerLink="/materials/upload">
+      <span class="action-icon"><app-figma-icon name="upload" /></span>
+      <div><b>Загрузить материал</b><small>PDF, DOCX или TXT</small></div>
+    </a>
+    <a routerLink="/materials">
+      <span class="action-icon"><app-figma-icon name="test" /></span>
+      <div><b>Создать тест</b><small>Выберите материал для теста</small></div>
+    </a>
+    <a class="primary" routerLink="/tests">
+      <span class="action-icon"><app-figma-icon name="tests" /></span>
+      <div><b>Открыть тесты</b><small>Выберите тест для прохождения</small></div>
+    </a>
+  </section>
+  @switch (state().kind) {
+    @case ('loading') { <p class="summary-state" role="status">Загружаем статистику…</p> }
+    @case ('error') { <div class="summary-state" role="alert"><p>Не удалось загрузить статистику. Попробуйте ещё раз.</p><button type="button" (click)="reload()">Повторить</button></div> }
+  }
+  @let view = state();
+  @if (view.kind === 'ready') {
+    <section class="stats" aria-label="Ваша статистика">
+      <article><span>Материалов</span><strong>{{ view.data.materialCount | number }}</strong><small>В вашей библиотеке</small></article>
+      <article><span>Тестов</span><strong>{{ view.data.quizCount | number }}</strong><small>Сохранено в списке</small></article>
+      <article><span>Вопросов</span><strong>{{ view.data.questionCount | number }}</strong><small>В сохранённых тестах</small></article>
+      <article><span>Завершённых попыток</span><strong>{{ view.data.completedAttemptCount | number }}</strong><small>За всё время, включая повторы</small></article>
+    </section>
+    <section class="activity" aria-labelledby="activity-title">
+      <div class="activity-header"><div><h2 id="activity-title">Ваша активность</h2><p>Завершённые попытки за последние 7 дней</p></div><span class="period">{{ view.data.activity[0]?.date | date:'d MMM' }} — {{ view.data.activity[6]?.date | date:'d MMM' }}</span></div>
+      <div class="plot" aria-hidden="true">
+        @for (day of view.data.activity; track day.date; let last = $last) {
+          <div class="column"><strong>{{ day.completedAttempts | number }}</strong><div class="bar" [class.current]="last" [style.height.%]="day.completedAttempts / peak() * 78"></div></div>
+        }
       </div>
-      <div class="header-actions">
-        <button (click)="explain('Поиск')">⌕ Поиск по материалам</button
-        ><button aria-label="Уведомления" (click)="explain('Уведомления')">♧</button>
-      </div>
-    </header>
-    @if (notice) {
-      <p class="notice" role="status">
-        {{ notice }} <button (click)="notice = ''" aria-label="Закрыть сообщение">×</button>
-      </p>
-    }
-    <h2>Быстрые действия</h2>
-    <section class="actions" aria-label="Быстрые действия">
-      <button (click)="explain('Загрузить материал')">
-        <span class="upload-icon"><app-figma-icon name="upload" /></span>
-        <div><b>Загрузить материал</b><small>PDF, DOCX или TXT</small></div></button
-      ><button (click)="explain('Создать тест')">
-        <span><app-figma-icon name="test" /></span>
-        <div><b>Создать тест</b><small>Выберите материал для теста</small></div></button
-      ><button class="primary" (click)="explain('Начать тренировку')">
-        <span><app-figma-icon name="training" /></span>
-        <div><b>Начать тренировку</b></div>
-      </button>
+      <ol class="days" aria-label="Завершённые попытки по дням">
+        @for (day of view.data.activity; track day.date; let last = $last) {
+          <li [class.today]="last"><span>{{ day.date | date:'dd.MM' }}</span><span class="sr-only">: {{ day.completedAttempts }} завершённых попыток</span></li>
+        }
+      </ol>
+      <div class="activity-footer"><span>Завершений за неделю: {{ weeklyTotal() | number }}</span><span>Повторное прохождение — отдельная попытка</span></div>
+      @if (weeklyTotal() === 0) { <p class="empty-activity">За последние 7 дней завершённых попыток пока нет. <a routerLink="/tests">Открыть тесты</a></p> }
     </section>
-    <section class="stats" aria-label="Статистика">
-      <article>
-        <p>Общая успеваемость</p>
-        <strong>—</strong>
-        <div class="track"></div>
-        <small>Пока нет результатов тестов</small>
-      </article>
-      <article>
-        <p>Пройдено тестов</p>
-        <strong>—</strong><small>Статистика пока недоступна</small>
-      </article>
-      <article>
-        <p>Изучено вопросов</p>
-        <strong>—</strong><small>Статистика пока недоступна</small>
-      </article>
-    </section>
-    <section class="details">
-      <article>
-        <h2>Последняя тренировка</h2>
-        <div class="empty">
-          <span><app-figma-icon name="training" /></span>
-          <h3>Начните подготовку</h3>
-          <p>Здесь появится ваша последняя тренировка и её результат.</p>
-          <button class="cta" (click)="explain('Тесты')">Открыть тесты →</button>
-        </div>
-      </article>
-    </section>
-    <footer>
-      Разделы материалов, тестов и тренировок находятся в разработке. Статистика будет доступна
-      после подключения API.
-    </footer>
-
+  }
+  <div class="generation-status-slot"><!-- Место для статусов фоновой генерации; правила и интеграция — в её истории. --></div>
 </app-materials-shell>
