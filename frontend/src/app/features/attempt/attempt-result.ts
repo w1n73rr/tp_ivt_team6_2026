@@ -21,7 +21,7 @@ interface Result {
   durationSeconds: number;
 }
 interface QuestionResult {
-  question: { id: string; position: number; text: string; options: { id: string; text: string }[] };
+  question: { type: string; id: string; position: number; text: string; options: { id: string; text: string }[] };
   selectedOptionIds: string[];
   correctOptionIds: string[];
   outcome: 'CORRECT' | 'INCORRECT' | 'SKIPPED';
@@ -31,7 +31,9 @@ type State = { kind: 'loading' | 'error' | 'unavailable' | 'unfinished' } |
   { kind: 'ready'; result: Result };
 
 export function formatDuration(seconds: number): string {
-  return [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
+  const hours = Math.floor(seconds / 3600);
+  const minutesAndSeconds = [Math.floor(seconds / 60) % 60, seconds % 60];
+  return (hours ? [hours, ...minutesAndSeconds] : minutesAndSeconds)
     .map(value => String(value).padStart(2, '0')).join(':');
 }
 
@@ -82,6 +84,8 @@ export class AttemptResultPage {
     });
   }
 
+  readonly fromHistory = inject(ActivatedRoute).snapshot?.queryParamMap?.get('from') === 'history';
+  readonly sourceUnavailable = inject(ActivatedRoute).snapshot?.queryParamMap?.get('sourceUnavailable') === '1';
   readonly state = signal<State>({ kind: 'loading' });
   readonly retry = new Subject<void>();
   readonly formatDuration = formatDuration;

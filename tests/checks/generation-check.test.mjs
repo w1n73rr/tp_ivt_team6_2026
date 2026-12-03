@@ -59,6 +59,8 @@ test('API-сценарий проходит HTTP-последовательно�
     await checkGeneration({ baseUrl: 'http://test.invalid', report });
     const text = await readFile(report, 'utf8');
     assert.equal(JSON.parse(text).result, 'PASSED');
+    assert.equal(JSON.parse(text).quizId, 'quiz');
+    assert.equal(JSON.parse(text).savedQuestionCount, 5);
     assert.equal(starts, 2); // Одна генерация и проверка идемпотентного повтора.
     assert.equal(reads, 2);
     assert.ok(!text.includes('private-token'));

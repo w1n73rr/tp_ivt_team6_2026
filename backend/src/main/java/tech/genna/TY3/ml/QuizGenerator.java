@@ -57,7 +57,8 @@ public final class QuizGenerator {
             Future<Quiz> work = executor.submit(() -> run(request, emit));
             try { return work.get(totalTimeout.toMillis(), TimeUnit.MILLISECONDS); }
             catch (TimeoutException ex) {
-                work.cancel(true); throw new GenerationFailure(GenerationFailure.Code.MODEL_TIMEOUT);
+                work.cancel(true); throw new GenerationFailure(GenerationFailure.Code.MODEL_TIMEOUT,
+                        "ML_TOTAL_DEADLINE timeout_ms=" + totalTimeout.toMillis());
             } catch (InterruptedException ex) {
                 work.cancel(true); Thread.currentThread().interrupt();
                 throw new GenerationFailure(GenerationFailure.Code.CANCELLED);

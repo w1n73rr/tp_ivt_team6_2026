@@ -45,6 +45,7 @@ class GeneratedApiContractTest {
     private TagService tagService;
     private AuthService authService;
     private MaterialService materialService;
+    private tech.genna.TY3.service.dashboard.DashboardService dashboardService;
     private CurrentUser currentUser;
     private User user;
 
@@ -54,6 +55,7 @@ class GeneratedApiContractTest {
         tagService = mock(TagService.class);
         authService = mock(AuthService.class);
         materialService = mock(MaterialService.class);
+        dashboardService = mock(tech.genna.TY3.service.dashboard.DashboardService.class);
         currentUser = mock(CurrentUser.class);
         user = User.builder().id(UUID.randomUUID()).build();
         when(currentUser.get()).thenReturn(user);
@@ -61,7 +63,7 @@ class GeneratedApiContractTest {
                         new TagController(tagService, currentUser), new AuthController(authService),
                         new MaterialController(materialService, currentUser),
                         new FileController(mock(FileStorageService.class), mock(MaterialRepository.class), currentUser),
-                        new MvpController(), new AttemptController(mock(tech.genna.TY3.service.attempt.AttemptService.class), currentUser), new QuizController(mock(tech.genna.TY3.service.quiz.QuizService.class), currentUser), new GenerationController(mock(tech.genna.TY3.service.generation.GenerationStore.class), currentUser, mock(GenerationParametersService.class)), new GenerationParametersController(mock(GenerationParametersService.class)))
+                        new UserController(currentUser, mock(tech.genna.TY3.service.user.PasswordService.class), mock(tech.genna.TY3.service.user.ProfileService.class)), new MvpController(currentUser, dashboardService), new AttemptController(mock(tech.genna.TY3.service.attempt.AttemptService.class), currentUser), new QuizController(mock(tech.genna.TY3.service.quiz.QuizService.class), currentUser), new GenerationController(mock(tech.genna.TY3.service.generation.GenerationStore.class), currentUser, mock(GenerationParametersService.class)), new GenerationParametersController(mock(GenerationParametersService.class)))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
     }
@@ -146,7 +148,6 @@ class GeneratedApiContractTest {
     @Test
     void unimplementedGeneratedEndpointsAreRegisteredAndReturn501() throws Exception {
         mockMvc.perform(get("/api/progress")).andExpect(status().isNotImplemented());
-        mockMvc.perform(get("/api/attempts")).andExpect(status().isNotImplemented());
         mockMvc.perform(get("/api/users/me/preferences")).andExpect(status().isNotImplemented());
     }
 
@@ -178,5 +179,14 @@ class GeneratedApiContractTest {
         mockMvc.perform(post("/api/subjects").contentType(MediaType.TEXT_PLAIN).content("name=test"))
                 .andExpect(status().isUnsupportedMediaType())
                 .andExpect(jsonPath("$.code").value("UNSUPPORTED_MEDIA_TYPE"));
+    }
+    @Test void dashboardUsesAuthenticatedOwnerAndNoStore() throws Exception {
+        when(dashboardService.summary(user.getId(), "Europe/Samara")).thenReturn(
+            new tech.genna.TY3.api.model.DashboardResponse().materialCount(2L).quizCount(3L)
+                .questionCount(15L).completedAttemptCount(4L).timezone("Europe/Samara").activity(List.of()));
+        mockMvc.perform(get("/api/dashboard?timezone=Europe/Samara&userId=" + UUID.randomUUID()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.questionCount").value(15))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().string("Cache-Control", "no-store"));
+        org.mockito.Mockito.verify(dashboardService).summary(user.getId(), "Europe/Samara");
     }
 }

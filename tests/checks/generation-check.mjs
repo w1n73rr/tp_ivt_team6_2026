@@ -88,6 +88,10 @@ export async function checkGeneration({ baseUrl, file, timeout = 450, expectUnco
     const quizzes = (await request('GET', '/api/quizzes', 200, undefined, token)).value;
     verifyResult(status, quizzes, expectUnconfigured, parameters);
     verifyResult(status, (await request('GET', '/api/quizzes', 200, undefined, token)).value, expectUnconfigured, parameters);
+    if (!expectUnconfigured) {
+      evidence.quizId = status.quizId;
+      evidence.savedQuestionCount = quizzes.items[0].questionCount;
+    }
     evidence.result = 'PASSED';
     console.log(expectUnconfigured ? 'Успех: проверен NOT_CONFIGURED без сохранения; реальная модель не проверена' : 'Успех: реальная генерация, идемпотентность, доступ и повторное чтение сохранённого теста');
   } finally {

@@ -1,3 +1,6 @@
 # Historical JWT placeholder in a dotenv documentation example, not a real credential.
 # Scope is exactly this commit, file, rule and line; new findings still block CI.
 2992f48333c38ad45a61801858eb5cd020f3cdaa:backend/MATERIALS.md:generic-api-key:124
+# Synthetic JWT signing fixture in a unit test; never used by the application.
+# The current test generates a key in memory. Ignore only the original historical line.
+a49314bcd8affe132812f6edf55fa5469c0aae87:backend/src/test/java/tech/genna/TY3/security/JwtSessionVersionTest.java:generic-api-key:12

@@ -38,6 +38,7 @@ aside {
 nav {
   min-height: 0;
   overflow-y: auto;
+  overflow-x: hidden;
   flex: 1;
   display: grid;
   align-content: start;
@@ -161,7 +162,6 @@ nav a:not(.active):is(:hover, :focus-visible) {
     transition: background-color 200ms ease-out, color 200ms ease-out, transform 200ms ease-out;
   }
 
-  nav a:is(:hover, :focus-visible) { transform: translateX(4px); }
   nav a:active, .logout:active { transform: scale(.98); }
 }
 
@@ -169,3 +169,18 @@ nav a:not(.active):is(:hover, :focus-visible) {
   from { opacity: .4; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
 }
+
+/* Согласованная доработка меню: глубина без сдвига элементов и переполнения. */
+.layout { grid-template-columns: 244px minmax(0, 1fr); }
+aside { padding: 28px 18px 22px; background: radial-gradient(ellipse at top left, #214b87 0, transparent 60%), linear-gradient(165deg, #17396f, #102954); box-shadow: inset -1px 0 #ffffff0d, 3px 0 18px #122b5110; }
+.brand { font-size: 16px; margin: 0 10px 28px; gap: 12px; }
+nav { padding: 3px; }
+nav a { min-height: 46px; gap: 12px; padding: 12px 14px; border-radius: 10px; }
+nav a.active { background: linear-gradient(135deg, #355c94, #294a7f); box-shadow: inset 0 1px #ffffff18, 0 4px 10px #061c3426; }
+.account { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 12px; background: linear-gradient(135deg, #2b5189, #214172); border: 1px solid #ffffff0d; box-shadow: inset 0 1px #ffffff12, 0 6px 16px #071b3420; padding: 14px 12px; border-radius: 12px; }
+.account .avatar { width: 38px; height: 38px; }
+.account .logout { grid-column: 1 / -1; }
+.logout { min-height: 38px; }
+main { padding: 32px 36px; width: 100%; max-width: 1330px; margin-inline: auto; }
+@media (max-width: 1000px) { main { padding: 24px; } }
+@media (max-width: 700px) { .layout { grid-template-columns: 1fr; } aside { padding: 16px; } .brand { margin-bottom: 12px; } main { padding: 24px 16px; } nav { overflow-x: auto; } }

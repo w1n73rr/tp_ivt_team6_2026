@@ -14,6 +14,10 @@ import { AttemptPage } from './features/attempt/attempt';
 
 import { AttemptResultPage } from './features/attempt/attempt-result';
 
+import { HistoryPageComponent } from './features/history/history';
+
+import { ProfilePage } from './features/profile/profile';
+
 export const routes: Routes = [
   {
     path: '',
@@ -38,6 +42,8 @@ export const routes: Routes = [
   { path: 'materials', component: Materials, canActivate: [testsAccess] },
   { path: 'attempts/:attemptId/result', component: AttemptResultPage, canActivate: [testsAccess] },
   { path: 'attempts/:attemptId', component: AttemptPage, canActivate: [testsAccess] },
+  { path: 'profile', component: ProfilePage, canActivate: [testsAccess] },
+  { path: 'history', component: HistoryPageComponent, canActivate: [testsAccess] },
   { path: 'tests', component: TestsPage, canActivate: [testsAccess] },
   {
     path: '**',

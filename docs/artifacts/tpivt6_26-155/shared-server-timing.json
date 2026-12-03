@@ -1,0 +1,45 @@
+{
+  "checkedAt": "2026-12-01T15:27:13.591Z",
+  "environment": "Shared server http://84.54.56.192; Edge; synthetic new user; empty list; three warm route transitions; currently deployed build before release",
+  "scripts": [
+    "main-N56AFE2P.js"
+  ],
+  "timings": [
+    {
+      "run": 1,
+      "clickToListMs": 277,
+      "status": 200,
+      "items": 0,
+      "resource": [
+        {
+          "durationMs": 86,
+          "transferBytes": 312
+        }
+      ]
+    },
+    {
+      "run": 2,
+      "clickToListMs": 100,
+      "status": 200,
+      "items": 0,
+      "resource": [
+        {
+          "durationMs": 46,
+          "transferBytes": 312
+        }
+      ]
+    },
+    {
+      "run": 3,
+      "clickToListMs": 98,
+      "status": 200,
+      "items": 0,
+      "resource": [
+        {
+          "durationMs": 46,
+          "transferBytes": 312
+        }
+      ]
+    }
+  ]
+}

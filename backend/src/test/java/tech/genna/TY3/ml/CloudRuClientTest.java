@@ -54,7 +54,7 @@ class CloudRuClientTest {
                     URI.create("http://localhost:" + server.getAddress().getPort() + "/chat"), Duration.ofSeconds(3), 4000);
             var failure = assertThrows(GenerationFailure.class, () -> client.complete("s", "u", () -> {}));
             assertEquals(GenerationFailure.Code.MODEL_UNAVAILABLE, failure.code());
-            assertEquals("PROVIDER_HTTP_402", failure.validationHint());
+            assertTrue(failure.validationHint().startsWith("PROVIDER_HTTP_402 max_tokens=4000 timeout_ms=3000 elapsed_ms="));
             assertFalse(failure.getMessage().contains("private"));
         } finally { server.stop(0); }
     }
