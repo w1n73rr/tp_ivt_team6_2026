@@ -14,6 +14,9 @@ import tech.genna.TY3.service.auth.AuthService;
 public class AuthController implements AuthApi {
 
     private final AuthService authService;
+    private final tech.genna.TY3.service.jwt.JwtService jwt;
+    private final tech.genna.TY3.security.CurrentUser currentUser;
+    private final jakarta.servlet.http.HttpServletRequest request;
 
     @Override
     public ResponseEntity<AuthResponse> register(RegisterRequest request) {
@@ -23,5 +26,13 @@ public class AuthController implements AuthApi {
     @Override
     public ResponseEntity<AuthResponse> login(LoginRequest request) {
         return ResponseEntity.ok(authService.login(request));
+    }
+    @Override public ResponseEntity<Void> logout() {
+        var user=currentUser.get();
+        String header=request.getHeader("Authorization");
+        if(header==null || !header.startsWith("Bearer ") || header.length()==7)
+            throw new org.springframework.security.authentication.AuthenticationCredentialsNotFoundException("Authentication required");
+        jwt.revoke(header.substring(7),user);
+        return ResponseEntity.noContent().build();
     }
 }
