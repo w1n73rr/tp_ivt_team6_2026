@@ -728,6 +728,7 @@ paths:
     get:
       tags: [Generation]
       operationId: getGenerationJob
+      description: Собственное задание читается из БД по сохранённому jobId после ухода с экрана; GET не запускает LLM. Ответ no-store; COMPLETED связан с сохранённым quizId, FAILED содержит безопасную ошибку.
       summary: Получить состояние генерации теста или тренировки
       description: HTTP-снимок для открытия/восстановления; WebSocket /api/ws/generation передаёт изменения. При недоступном WS допустим polling раз в 2 секунды. При COMPLETED заполнен quizId, при FAILED — error. Ошибка задачи находится в теле HTTP 200.
       parameters:
