@@ -509,8 +509,10 @@ paths:
       description: |
         Всё или ничего: права, существование и зависимости проверяются для всех ID
         до изменения данных. При 404/409/5xx ни один материал не исчезает из списка.
-        S3-объекты удаляются согласованной операцией с восстановлением/компенсацией;
-        транзакция БД сама по себе не обеспечивает атомарность операций MinIO.
+        Удаление строк и durable cleanup-задания фиксируются одной транзакцией.
+        Файлы S3 удаляются после commit; при отказе хранилища очистка повторяется
+        фоновым worker, пользовательский список уже отражает весь удалённый набор.
+        Сохранённые тесты и попытки не удаляются.
       requestBody:
         required: true
         content:
@@ -525,7 +527,6 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
-        '501': { $ref: '#/components/responses/NotImplemented' }
         default: { $ref: '#/components/responses/Error' }
   /api/materials/{materialId}/file:
     get:
