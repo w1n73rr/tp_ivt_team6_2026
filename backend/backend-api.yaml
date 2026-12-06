@@ -144,11 +144,10 @@ paths:
       tags: [Auth]
       operationId: logout
       summary: Завершить текущую сессию
-      description: Отзывает текущий JWT до его истечения. Клиент удаляет локальную копию токена.
+      description: Отзывает только текущий JWT до его истечения, включая доступ по уже открытым WebSocket. Другие сессии сохраняются. После успешного 204 повтор с отозванным JWT возвращает 401; клиент удаляет локальную копию. При недоступности хранилища отзыва возвращается 503, успех не подтверждается.
       responses:
         '204': { description: 'Сессия завершена' }
         '401': { $ref: '#/components/responses/Unauthorized' }
-        '501': { $ref: '#/components/responses/NotImplemented' }
         default: { $ref: '#/components/responses/Error' }
   /api/users/me:
     get:

@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class JwtSessionVersionTest {
     @Test void twoDifferentTokensAreRevokedAndNewTokenWorks() {
-        var jwt = new JwtServiceImpl();
+        var jwt = new JwtServiceImpl(org.mockito.Mockito.mock(tech.genna.TY3.repository.RevokedSessionRepository.class));
         ReflectionTestUtils.setField(jwt, "secretKey", java.util.UUID.randomUUID().toString());
         ReflectionTestUtils.setField(jwt, "jwtExpiration", 3600000L);
         var user = User.builder().username("synthetic-student").build();
@@ -22,7 +22,7 @@ class JwtSessionVersionTest {
         assertTrue(jwt.isTokenValid(jwt.generateToken(user), user));
     }
     @Test void reusedUsernameDoesNotAcceptPreviousOwnersToken() {
-        var jwt = new JwtServiceImpl();
+        var jwt = new JwtServiceImpl(org.mockito.Mockito.mock(tech.genna.TY3.repository.RevokedSessionRepository.class));
         ReflectionTestUtils.setField(jwt, "secretKey", java.util.UUID.randomUUID().toString());
         ReflectionTestUtils.setField(jwt, "jwtExpiration", 3600000L);
         var original = User.builder().id(java.util.UUID.randomUUID()).username("reusable").build();

@@ -13,7 +13,9 @@ import java.util.Date;
 import java.util.function.Function;
 
 @Service
+@lombok.RequiredArgsConstructor
 public class JwtServiceImpl implements JwtService {
+    private final tech.genna.TY3.repository.RevokedSessionRepository revoked;
 
     @Value("${jwt.secret}")
     private String secretKey;
@@ -47,7 +49,21 @@ public class JwtServiceImpl implements JwtService {
             return false;
         }
         return username.equals(userDetails.getUsername()) && !isTokenExpired(token)
-                && (version == null ? 0L : version.longValue()) == currentVersion;
+                && (version == null ? 0L : version.longValue()) == currentVersion
+                && !revoked.contains(tokenHash(token));
+    }
+
+    @org.springframework.transaction.annotation.Transactional
+    public void revoke(String token, UserDetails userDetails) {
+        if(!isTokenValid(token,userDetails)) throw new org.springframework.security.authentication.BadCredentialsException("Session unavailable");
+        var expires=extractClaim(token,Claims::getExpiration).toInstant().atOffset(java.time.ZoneOffset.UTC);
+        revoked.add(tokenHash(token),expires);
+    }
+    private static String tokenHash(String token) {
+        try {
+            return java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(token.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        } catch(java.security.NoSuchAlgorithmException impossible) { throw new IllegalStateException("SHA-256 unavailable"); }
     }
 
     private boolean isTokenExpired(String token) {

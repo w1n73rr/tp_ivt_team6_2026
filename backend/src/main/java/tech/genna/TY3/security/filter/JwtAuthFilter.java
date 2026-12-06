@@ -61,6 +61,12 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                 authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                 SecurityContextHolder.getContext().setAuthentication(authToken);
                 }
+            } catch (org.springframework.dao.DataAccessException unavailable) {
+                SecurityContextHolder.clearContext();
+                response.setStatus(503);
+                response.setContentType("application/json;charset=UTF-8");
+                response.getWriter().write("{\"code\":\"AUTHENTICATION_UNAVAILABLE\",\"message\":\"Authentication temporarily unavailable\"}");
+                return;
             } catch (org.springframework.security.core.userdetails.UsernameNotFoundException
                      | io.jsonwebtoken.JwtException | IllegalArgumentException ignored) {
                 // Deleted users and rejected credentials remain unauthenticated; never log the JWT.
