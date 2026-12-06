@@ -26,6 +26,11 @@ export async function smoke(baseUrl) {
   }
   const page = await request('GET', '/', 200);
   if (!Buffer.isBuffer(page) || !page.includes(Buffer.from('<app-root'))) throw new Error('nginx не отдаёт приложение Angular');
+  const specification = await request('GET', '/backend-api.yaml', 200);
+  if (!Buffer.isBuffer(specification) || !/^openapi:/m.test(specification.toString()) || specification.includes(Buffer.from('<app-root')))
+    throw new Error('Путь OpenAPI вернул не контракт YAML');
+  const generated = await request('GET', '/v3/api-docs', 200);
+  if (!generated.openapi || !generated.paths) throw new Error('Динамический OpenAPI недоступен через nginx');
   await request('GET', '/api/materials', 401);
   const suffix = randomUUID().replaceAll('-', '').slice(0, 12);
   const username = `ci_${suffix}`, password = 'CiOnlyPassword123!';

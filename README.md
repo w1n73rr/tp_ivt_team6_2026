@@ -422,3 +422,37 @@ COMPLETED содержит quizId сохранённого теста, FAILED �
 DELETE и сохраняет список/выбор при отказе. Новых env и миграций нет. Добавлены
 MaterialBulkServiceTest, MaterialBulkIntegrationTest и сценарии FE; общий прогон
 отложен до завершения реализации всех BE-issues по указанию пользователя.
+
+## Архитектура и проверка контракта — tpivt6_26-168
+
+Требования: Docker/Compose >= 2.24.4; для сборки вне Docker — JDK 25, Node 24,
+зависимости FE фиксируются package-lock.json. PostgreSQL 16, SeaweedFS 4.48.
+
+```mermaid
+flowchart LR
+ B[Браузер] -->|HTTP 3000| N[Angular / nginx]
+ B -->|WS /api/ws/generation| N
+ N -->|HTTP 8080 /api и OpenAPI| J[Java 25 / Spring Boot]
+ J -->|JDBC 5432| P[(PostgreSQL 16)]
+ J -->|S3 HTTP 8333| S[(SeaweedFS 4.48)]
+ J -->|HTTPS / SSE| L[OpenRouter или Cloud.ru]
+```
+
+ML_PROVIDER выбирает реальный маршрут: openrouter (по умолчанию) →
+https://openrouter.ai/api/v1/chat/completions, cloudru →
+https://foundation-models.api.cloud.ru/v1/chat/completions. Ключи только на BE.
+Фактический провайдер стенда определяется его конфигурацией, а не этим default.
+Swagger: http://localhost:3000/swagger-ui/index.html; статический контракт:
+http://localhost:3000/backend-api.yaml; зарегистрированные маршруты:
+http://localhost:3000/v3/api-docs. Эти пути проксируются backend, не Angular SPA.
+
+Для существующей машины используйте `docker compose -p tp_ivt_team6_2026 up -d --build --wait`
+и `docker compose -p tp_ivt_team6_2026 ps`; не перезаписывайте .env и не удаляйте volumes.
+CI smoke проверяет, что контракт не является HTML. Остальные операции со статусом
+501 в OpenAPI остаются заглушками; описание контракта не означает их реализацию.
+
+Для релизной приёмки зафиксируйте SHA/тег, ссылки CI и адрес стенда; другой участник
+записывает время старта и препятствия. Проверку на релизном стенде и повторение
+другим участником здесь не объявляем выполненными: общий прогон отложен пользователем.
+Кодовая исходная точка до этих изменений — 8df20ed; новые dev-коммиты не означают
+автоматического обновления работающего релизного стенда.
