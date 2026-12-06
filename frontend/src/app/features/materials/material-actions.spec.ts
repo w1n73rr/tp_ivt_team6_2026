@@ -34,12 +34,19 @@ describe('Material actions', () => {
   expect(p.items()).toHaveLength(2); expect(p.busy()).toBe(true); r.flush(null,{status:204,statusText:'No Content'});
   expect(p.items().map(x=>x.id)).toEqual(['two']); expect(p.busy()).toBe(false);
  });
- it('preserves failed items and reports partial batch deletion', () => {
+ it('preserves every item and the selection after failed atomic deletion', () => {
   const p=page();p.selected=new Set(['one','two']);p.removeSelected();
-  http.expectOne('/api/materials/one').flush(null,{status:204,statusText:'No Content'});
-  http.expectOne('/api/materials/two').flush({}, {status:503,statusText:'Unavailable'});
-  expect(p.items().map(x=>x.id)).toEqual(['two']);expect(p.selected.has('two')).toBe(true);
-  expect(p.message()).toContain('Не удалено: 1');
+  const request=http.expectOne('/api/materials/bulk-delete');
+  expect(request.request.method).toBe('POST');expect(request.request.body).toEqual({materialIds:['one','two']});
+  request.flush({}, {status:503,statusText:'Unavailable'});
+  expect(p.items().map(x=>x.id)).toEqual(['one','two']);expect(p.selected.size).toBe(2);
+  expect(p.message()).toContain('временно недоступно');
+ });
+ it('removes the whole batch only after one successful atomic request',()=>{
+  const p=page();p.selected=new Set(['one','two']);p.removeSelected();
+  const request=http.expectOne('/api/materials/bulk-delete');
+  expect(p.items()).toHaveLength(2);request.flush({deletedIds:['one','two']});
+  expect(p.items()).toEqual([]);expect(p.selected.size).toBe(0);
  });
  it('selects and deletes only visible results, and clears selection on filter changes', () => {
   const p=page(); p.toggleAll(); expect(p.selected.size).toBe(2);
