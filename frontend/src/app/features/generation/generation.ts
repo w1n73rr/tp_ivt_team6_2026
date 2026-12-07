@@ -1,3 +1,4 @@
+import { BackgroundGeneration, BackgroundJob } from './background-generation';
 import { createRequestKey } from '../../core/request-key';
 import { generationStage, generationFailure, generationStep } from './generation-status';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -33,6 +34,7 @@ export class Generation {
   private readonly destroyRef = inject(DestroyRef);
   private readonly drafts = inject(GenerationDrafts);
   readonly source = inject(GENERATION_SOURCE);
+  private readonly background = inject(BackgroundGeneration);
   private loading?: Subscription;
   private sending?: Subscription;
   private watching?: Subscription;
@@ -76,7 +78,7 @@ export class Generation {
   constructor() {
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.retry());
   }
-  private loaded(material: Material, options: GenerationOptions): void {
+  private loaded(material: Material, options: GenerationOptions, recovered?: BackgroundJob[]): void {
     if (!material || material.id !== this.route.snapshot.paramMap.get('materialId')) {
       this.error.set('Материал не найден или недоступен.'); this.state.set('error'); return;
     }
@@ -91,6 +93,13 @@ export class Generation {
       this.error.set('Не удалось загрузить допустимые настройки.'); this.state.set('error'); return;
     }
     if (!this.source.demo) {
+      const fromJob = this.route.snapshot.queryParamMap.get('fromJob');
+      const previous = recovered?.find(v => v.job.id === fromJob && v.job.status === 'FAILED' && v.parameters.materialId === material.id);
+      if (previous && this.valid(previous.parameters, options)) {
+        this.settings.set({...previous.parameters}); this.name.set(previous.parameters.name);
+        this.state.set('settings'); return;
+      }
+      if (fromJob) { this.error.set('Не удалось восстановить параметры этой генерации. Откройте её текущее состояние.'); this.state.set('error'); return; }
       try {
         const saved = JSON.parse(sessionStorage.getItem(this.storageKey()) ?? 'null');
         if (saved?.pending?.signature && saved?.pending?.key) {
@@ -112,9 +121,9 @@ export class Generation {
     this.watching?.unsubscribe(); this.pending = undefined; this.activeJob = undefined; this.quizId.set(null); this.version = -1; this.connectionError.set('');
     this.state.set('loading'); this.error.set(''); this.authRequired.set(false);
     this.material.set(null); this.options.set(null); this.settings.set(null);
-    this.loading = forkJoin({ detail: this.api.detail(this.route.snapshot.paramMap.get('materialId') || ''), options: this.source.options() })
+    this.loading = forkJoin({ detail: this.api.detail(this.route.snapshot.paramMap.get('materialId') || ''), options: this.source.options(), recovery: this.route.snapshot.queryParamMap.has('fromJob') ? this.background.recover() : of(null) })
       .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-        next: data => this.loaded(data.detail.material, data.options),
+        next: data => this.loaded(data.detail.material, data.options, data.recovery?.items),
         error: error => { if (error instanceof HttpErrorResponse && error.status === 401) this.authRequired.set(true); this.error.set('Не удалось загрузить материал или настройки. ' + this.api.actionError(error)); this.state.set('error'); },
       });
   }
@@ -147,7 +156,7 @@ export class Generation {
     this.sending = (this.source.demo ? this.source.start(material.id, { ...settings }) : this.source.start(material.id, { ...settings }, this.name(), this.pending.key)).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: job => {
         this.state.set('waiting');
-        if (!this.source.demo && 'id' in job) { this.activeJob = job; this.persist(); this.stage.set(generationStage(job)); this.currentStep.set(generationStep(job)); this.watch(job); }
+        if (!this.source.demo && 'id' in job) { this.activeJob = job; this.background.reload(); this.persist(); this.stage.set(generationStage(job)); this.currentStep.set(generationStep(job)); this.watch(job); }
       },
       error: error => { if (error instanceof HttpErrorResponse && error.status === 401) this.authRequired.set(true); this.error.set('Не удалось запустить генерацию. Параметры сохранены. Повторите попытку.'); this.state.set('settings'); },
     });

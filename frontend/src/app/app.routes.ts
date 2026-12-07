@@ -1,3 +1,4 @@
+import { GenerationJobPage } from './features/generation/generation-job-page';
 import { MaterialUpload } from './features/materials/upload/upload';
 import { Materials } from './features/materials/materials';
 import { Routes } from '@angular/router';
@@ -19,6 +20,7 @@ import { HistoryPageComponent } from './features/history/history';
 import { ProfilePage } from './features/profile/profile';
 
 export const routes: Routes = [
+  { path: 'generation-jobs/:jobId', component: GenerationJobPage, canActivate: [testsAccess] },
   {
     path: '',
     redirectTo: 'login',

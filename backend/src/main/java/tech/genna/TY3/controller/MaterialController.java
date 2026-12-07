@@ -53,4 +53,8 @@ public class MaterialController implements MaterialsApi {
         materials.delete(materialId, currentUser.get());
         return ResponseEntity.noContent().build();
     }
+    @Override public ResponseEntity<BulkDeleteMaterialsResponse> bulkDeleteMaterials(BulkDeleteMaterialsRequest request) {
+        var ids=materials.bulkDelete(request.getMaterialIds(),currentUser.get());
+        return ResponseEntity.ok(new BulkDeleteMaterialsResponse(ids));
+    }
 }

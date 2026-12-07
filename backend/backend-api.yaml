@@ -144,11 +144,10 @@ paths:
       tags: [Auth]
       operationId: logout
       summary: Завершить текущую сессию
-      description: Отзывает текущий JWT до его истечения. Клиент удаляет локальную копию токена.
+      description: Отзывает только текущий JWT до его истечения, включая доступ по уже открытым WebSocket. Другие сессии сохраняются. После успешного 204 повтор с отозванным JWT возвращает 401; клиент удаляет локальную копию. При недоступности хранилища отзыва возвращается 503, успех не подтверждается.
       responses:
         '204': { description: 'Сессия завершена' }
         '401': { $ref: '#/components/responses/Unauthorized' }
-        '501': { $ref: '#/components/responses/NotImplemented' }
         default: { $ref: '#/components/responses/Error' }
   /api/users/me:
     get:
@@ -510,8 +509,10 @@ paths:
       description: |
         Всё или ничего: права, существование и зависимости проверяются для всех ID
         до изменения данных. При 404/409/5xx ни один материал не исчезает из списка.
-        S3-объекты удаляются согласованной операцией с восстановлением/компенсацией;
-        транзакция БД сама по себе не обеспечивает атомарность операций MinIO.
+        Удаление строк и durable cleanup-задания фиксируются одной транзакцией.
+        Файлы S3 удаляются после commit; при отказе хранилища очистка повторяется
+        фоновым worker, пользовательский список уже отражает весь удалённый набор.
+        Сохранённые тесты и попытки не удаляются.
       requestBody:
         required: true
         content:
@@ -526,7 +527,6 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
-        '501': { $ref: '#/components/responses/NotImplemented' }
         default: { $ref: '#/components/responses/Error' }
   /api/materials/{materialId}/file:
     get:
@@ -725,12 +725,40 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/GenerationOptions' }
         default: { $ref: '#/components/responses/Error' }
+  /api/generation-jobs:
+    get:
+      tags: [GenerationRecovery]
+      operationId: listRecentGenerationJobs
+      summary: Восстановление собственных задач после обновления и повторного входа
+      description: До 50 задач владельца; активные первыми, затем createdAt DESC и id DESC. Ответ no-store, без текста материала и ответов модели.
+      responses:
+        '200':
+          description: Снимки задач и исходные параметры для повторного запуска
+          headers:
+            Cache-Control: { schema: { type: string }, description: no-store }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    maxItems: 50
+                    items:
+                      type: object
+                      required: [job, parameters]
+                      properties:
+                        job: { $ref: '#/components/schemas/GenerationJob' }
+                        parameters: { $ref: '#/components/schemas/GenerateQuizRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
   /api/generation-jobs/{jobId}:
     get:
       tags: [Generation]
       operationId: getGenerationJob
       summary: Получить состояние генерации теста или тренировки
-      description: HTTP-снимок для открытия/восстановления; WebSocket /api/ws/generation передаёт изменения. При недоступном WS допустим polling раз в 2 секунды. При COMPLETED заполнен quizId, при FAILED — error. Ошибка задачи находится в теле HTTP 200.
+      description: Собственное задание читается из БД, ответ no-store, повторный GET не запускает LLM. HTTP-снимок для открытия/восстановления; WebSocket /api/ws/generation передаёт изменения. При недоступном WS допустим polling раз в 2 секунды. При COMPLETED заполнен quizId, при FAILED — error. Ошибка задачи находится в теле HTTP 200.
       parameters:
         - { name: jobId, in: path, required: true, schema: { type: string, format: uuid } }
       responses:

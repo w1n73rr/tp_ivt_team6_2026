@@ -99,23 +99,32 @@ public class MaterialService {
     }
 
     public void delete(UUID id, User user) {
-        UUID fileId = transactions.execute(status -> {
+        bulkDelete(Set.of(id),user);
+    }
+
+    public Set<UUID> bulkDelete(Set<UUID> ids,User user) {
+        if(ids==null || ids.isEmpty() || ids.size()>100 || ids.stream().anyMatch(Objects::isNull))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"INVALID_MATERIAL_IDS");
+        var ordered=ids.stream().sorted().toList();
+        var files=transactions.execute(status -> {
             lockUser(user);
-            Material material = materials.findOwnedForUpdate(id, user.getId()).orElseThrow(this::notFound);
-            if (Set.of("EXTRACTING", "ANALYZING").contains(material.getStatus())) {
-                throw new ResponseStatusException(HttpStatus.CONFLICT, "MATERIAL_IN_USE");
+            var owned=new ArrayList<Material>();
+            for(UUID id:ordered) {
+                Material material=materials.findOwnedForUpdate(id,user.getId()).orElseThrow(this::notFound);
+                if(Set.of("EXTRACTING","ANALYZING").contains(material.getStatus()) || Boolean.TRUE.equals(jdbc.queryForObject(
+                        "SELECT EXISTS (SELECT 1 FROM generation_jobs WHERE material_id=? AND status IN ('QUEUED','RUNNING'))",
+                        Boolean.class,id))) throw new ResponseStatusException(HttpStatus.CONFLICT,"MATERIAL_IN_USE");
+                owned.add(material);
             }
-            if (Boolean.TRUE.equals(jdbc.queryForObject("SELECT EXISTS (SELECT 1 FROM generation_jobs "
-                    + "WHERE material_id = ? AND status IN ('QUEUED', 'RUNNING'))", Boolean.class, id))) {
-                throw new ResponseStatusException(HttpStatus.CONFLICT, "MATERIAL_IN_USE");
-            }
-            // S3 deletion happens only AFTER commit. A rollback leaves the original intact.
-            cleanup.enqueue(material.getFileId(), user.getId());
-            materials.delete(material);
+            // Validate the entire set before changing anything. Outbox rows and deletions commit together.
+            for(var material:owned) cleanup.enqueue(material.getFileId(),user.getId());
+            materials.deleteAll(owned);
             materials.flush();
-            return material.getFileId();
+            return owned.stream().map(Material::getFileId).toList();
         });
-        cleanup.cleanFile(fileId);
+        // Physical removal is retried by the existing durable cleanup worker; it cannot undo a commit.
+        Objects.requireNonNull(files).forEach(cleanup::cleanFile);
+        return new LinkedHashSet<>(ordered);
     }
 
     private void lockUser(User user) {

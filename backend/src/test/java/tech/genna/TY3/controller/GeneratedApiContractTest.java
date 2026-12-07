@@ -146,6 +146,13 @@ class GeneratedApiContractTest {
     }
 
     @Test
+    void logoutDelegatesToAuthService() throws Exception {
+        mockMvc.perform(post("/api/auth/logout"))
+                .andExpect(status().isNoContent());
+        org.mockito.Mockito.verify(authService).logout();
+    }
+
+    @Test
     void unimplementedGeneratedEndpointsAreRegisteredAndReturn501() throws Exception {
         mockMvc.perform(get("/api/progress")).andExpect(status().isNotImplemented());
         mockMvc.perform(get("/api/users/me/preferences")).andExpect(status().isNotImplemented());

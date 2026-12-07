@@ -1,6 +1,8 @@
 services:
   seaweedfs:
-    image: chrislusf/seaweedfs:4.48
+    image: tpivt-seaweedfs:4.56-security
+    build:
+      context: ./deploy/runtime/seaweedfs
     restart: unless-stopped
     command: ["server", "-dir=/data", "-s3", "-s3.port=8333", "-master.volumeSizeLimitMB=1024", "-volume.max=32"]
     environment:
@@ -19,7 +21,9 @@ services:
       - exam-ai-network
 
   exam-ai-db:
-    image: postgres:16-alpine
+    image: tpivt-postgres:16.16-security
+    build:
+      context: ./deploy/runtime/postgres
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-study_assistant_db}
       POSTGRES_USER: ${POSTGRES_USER:-postgres}

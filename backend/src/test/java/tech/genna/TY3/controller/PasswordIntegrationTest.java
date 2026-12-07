@@ -80,11 +80,14 @@ class PasswordIntegrationTest {
             assertTrue(success.body().isEmpty());
             for (String token : new String[]{first, second}) {
                 call("GET", "/api/users/me", token, null, 401);
+                call("GET", "/api/quizzes", token, null, 401);
+                call("GET", "/api/materials", token, null, 401);
                 call("PUT", "/api/users/me/password", token, Map.of("currentPassword", next, "newPassword", oldPassword), 401);
             }
             login(owner, oldPassword, 401);
             login(owner, next.trim(), 401);
             active(login(owner, next, 200), unrelated);
+            call("GET", "/api/quizzes", unrelated, null, 200);
         } finally {
             jdbc.update("DELETE FROM users WHERE username IN (?, ?)", owner, other);
         }

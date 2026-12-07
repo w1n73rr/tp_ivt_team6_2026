@@ -73,4 +73,13 @@ class GenerationControllerTest {
                 .andExpect(jsonPath("$.counts[0]").value(5)).andExpect(jsonPath("$.counts[1]").value(10))
                 .andExpect(jsonPath("$.types.length()").value(3));
     }
+    @Test void repeatedReadPreservesTerminalStatusAndDoesNotUseCachedResponse() throws Exception {
+        var job=new GenerationJob(id,UUID.randomUUID(),QuizKind.TEST,GenerationJob.StatusEnum.FAILED,7,OffsetDateTime.now(),OffsetDateTime.now())
+                .error(new TaskError("GENERATION_INTERRUPTED","Generation interrupted",false));
+        when(store.get(id,owner)).thenReturn(job);
+        for(int n=0;n<2;n++) mvc.perform(get("/api/generation-jobs/"+id)).andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control","no-store"))
+                .andExpect(jsonPath("$.status").value("FAILED")).andExpect(jsonPath("$.version").value(7));
+        verify(store,times(2)).get(id,owner);
+    }
 }

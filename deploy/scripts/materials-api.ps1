@@ -44,7 +44,7 @@ Revision: $revision
 Branch: $branch
 Test source SHA256: $testHash
 Environment: Windows host, Docker Desktop, isolated Linux Compose project $project
-Services: real Backend, PostgreSQL 16, SeaweedFS 4.48; no UI, no ML, no mocks
+Services: real Backend, PostgreSQL 16.16, SeaweedFS 4.56; no UI, no ML, no mocks
 Command: powershell -ExecutionPolicy Bypass -File deploy/scripts/materials-api.ps1
 Run exit code: $result
 Cleanup exit code: $cleanupResult

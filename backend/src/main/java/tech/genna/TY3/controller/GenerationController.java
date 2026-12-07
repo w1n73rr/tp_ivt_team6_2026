@@ -29,7 +29,7 @@ public class GenerationController implements QuizzesApi, GenerationApi {
         return ResponseEntity.accepted().location(URI.create("/api/generation-jobs/" + job.getId())).body(job);
     }
     @Override public ResponseEntity<GenerationJob> getGenerationJob(UUID jobId) {
-        return ResponseEntity.ok(store.get(jobId, currentUser.get()));
+        return ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore()).body(store.get(jobId, currentUser.get()));
     }
     @Override public ResponseEntity<GenerationOptions> getGenerationOptions() {
         currentUser.get();

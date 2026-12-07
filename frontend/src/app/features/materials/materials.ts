@@ -4,7 +4,7 @@ import { Component, HostListener, computed, inject, signal, OnInit, DestroyRef }
 import { Router } from '@angular/router';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { catchError, concatMap, filter, finalize, from, map, of, switchMap, toArray } from 'rxjs';
+import { catchError, filter, finalize, from, map, of, switchMap } from 'rxjs';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MaterialEditor, MaterialDeleteConfirm } from './material-dialogs';
 import { MaterialFiles } from './material-files';
@@ -126,16 +126,22 @@ export class Materials implements OnInit {
       filter(Boolean),
       switchMap(() => {
         this.busy.set(true); this.message.set('');
-        return from(items).pipe(concatMap(item => this.source.delete(item.id).pipe(
-          map(() => ({id: item.id, error: ''})), catchError(error => of({id: item.id, error: this.source.actionError(error)})),
-        )), toArray(), finalize(() => this.busy.set(false)));
+        const ids=items.map(item=>item.id);
+        const operation=items.length===1
+          ? this.source.delete(ids[0]).pipe(map(()=>({deletedIds:ids})))
+          : this.source.deleteMany(ids);
+        return operation.pipe(
+          map(result=>({ids:result.deletedIds,error:''})),
+          catchError(error=>of({ids:[] as string[],error:this.source.actionError(error)})),
+          finalize(()=>this.busy.set(false)),
+        );
       }), takeUntilDestroyed(this.destroy),
-    ).subscribe(results => {
-      const removed = new Set(results.filter(result => !result.error).map(result => result.id));
-      this.items.update(rows => rows.filter(row => !removed.has(row.id)));
-      removed.forEach(id => this.selected.delete(id));
-      const failed = results.filter(result => result.error);
-      this.message.set(`Удалено материалов: ${removed.size}.` + (failed.length ? ` Не удалено: ${failed.length}. ${failed[0].error}` : ''));
+    ).subscribe(result=>{
+      if(result.error) {this.message.set(`Удалено материалов: 0. Не удалено: ${items.length}. ${result.error}`);return;}
+      const removed=new Set(result.ids);
+      this.items.update(rows=>rows.filter(row=>!removed.has(row.id)));
+      removed.forEach(id=>this.selected.delete(id));
+      this.message.set(`Удалено материалов: ${removed.size}.`);
     });
   }
   removeSelected(): void { this.remove(this.visibleItems().filter(item => this.selected.has(item.id))); }
