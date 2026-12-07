@@ -725,6 +725,34 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/GenerationOptions' }
         default: { $ref: '#/components/responses/Error' }
+  /api/generation-jobs:
+    get:
+      tags: [GenerationRecovery]
+      operationId: listRecentGenerationJobs
+      summary: Восстановление собственных задач после обновления и повторного входа
+      description: До 50 задач владельца; активные первыми, затем createdAt DESC и id DESC. Ответ no-store, без текста материала и ответов модели.
+      responses:
+        '200':
+          description: Снимки задач и исходные параметры для повторного запуска
+          headers:
+            Cache-Control: { schema: { type: string }, description: no-store }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    maxItems: 50
+                    items:
+                      type: object
+                      required: [job, parameters]
+                      properties:
+                        job: { $ref: '#/components/schemas/GenerationJob' }
+                        parameters: { $ref: '#/components/schemas/GenerateQuizRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
   /api/generation-jobs/{jobId}:
     get:
       tags: [Generation]

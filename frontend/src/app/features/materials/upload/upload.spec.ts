@@ -1,3 +1,5 @@
+import { signal } from '@angular/core';
+import { BackgroundGeneration } from '../../generation/background-generation';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
@@ -9,7 +11,7 @@ describe('Server upload form', () => {
     sessionStorage.clear();
     TestBed.configureTestingModule({
       imports: [MaterialUpload],
-      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+      providers: [{provide: BackgroundGeneration, useValue: {items: signal([]), error: signal(''), loading: signal(false), dismissed: signal([]), reload: () => {}, dismiss: () => {}}}, provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     });
   });
   afterEach(() => {
