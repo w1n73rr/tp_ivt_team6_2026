@@ -276,8 +276,8 @@ Feature-ветку создавайте от актуального GitHub `dev`
 В приёмке фиксируются PR, человеческий аппрув и комментарий ревьюера, SHA и CI.
 После проверки принятой версии завершённую feature-ветку можно удалить.
 
-Только успешный push-CI `master` публикует backend и frontend:
-`ghcr.io/w1n73rr/tp_ivt_team6_2026-backend` и `ghcr.io/w1n73rr/tp_ivt_team6_2026-frontend`.
+Только успешный push-CI `master` публикует четыре проверенных образа в GHCR:
+`ghcr.io/w1n73rr/tp_ivt_team6_2026-{backend,frontend,database,storage}`.
 Оба получают `sha-<полный SHA>` и подвижный тег `master`.
 Для выкладки выбирайте одинаковый SHA обоих образов. Только задание публикации имеет
 `packages: write` и использует временный `GITHUB_TOKEN`.
