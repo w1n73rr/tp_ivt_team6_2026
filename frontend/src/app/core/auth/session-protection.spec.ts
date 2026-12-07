@@ -1,3 +1,5 @@
+import { signal } from '@angular/core';
+import { BackgroundGeneration } from '../../features/generation/background-generation';
 import { TestBed } from '@angular/core/testing';
 import { HttpClient, HttpErrorResponse, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -21,7 +23,7 @@ describe('Private session boundary', () => {
   let auth: AuthService;
   beforeEach(() => {
     sessionStorage.clear();
-    TestBed.configureTestingModule({ providers: [provideRouter(routes), provideHttpClient(withInterceptors([sessionInterceptor])), provideHttpClientTesting()] });
+    TestBed.configureTestingModule({ providers: [{provide: BackgroundGeneration, useValue: {items: signal([]), error: signal(''), loading: signal(false), dismissed: signal([]), reload: () => {}, dismiss: () => {}}}, provideRouter(routes), provideHttpClient(withInterceptors([sessionInterceptor])), provideHttpClientTesting()] });
     http = TestBed.inject(HttpTestingController);
     auth = TestBed.inject(AuthService);
   });
@@ -163,7 +165,7 @@ describe('Expired tab session', () => {
     const token = 'header.' + btoa(JSON.stringify({ exp: 1 })) + '.signature';
     sessionStorage.setItem('exam-ai-session', JSON.stringify({ token, username: 'A' }));
     sessionStorage.setItem('generation:A:one', 'private');
-    TestBed.configureTestingModule({ providers: [provideRouter(routes), provideHttpClient()] });
+    TestBed.configureTestingModule({ providers: [{provide: BackgroundGeneration, useValue: {items: signal([]), error: signal(''), loading: signal(false), dismissed: signal([]), reload: () => {}, dismiss: () => {}}}, provideRouter(routes), provideHttpClient()] });
     await RouterTestingHarness.create('/materials');
     expect(TestBed.inject(AuthService).token).toBeNull();
     expect(TestBed.inject(Router).url).toBe('/login?returnTo=%2Fmaterials');

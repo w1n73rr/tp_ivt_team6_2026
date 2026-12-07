@@ -1,3 +1,4 @@
+import { GenerationFeed } from '../generation/generation-feed';
 import { Component, input, inject, computed, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
@@ -6,7 +7,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { FigmaIcon } from './figma-icon';
 @Component({
   selector: 'app-materials-shell',
-  imports: [RouterLink, FigmaIcon],
+  imports: [RouterLink, FigmaIcon, GenerationFeed],
   template: `@if (sessionVisible()) { <div class="layout">
     <aside>
       <a class="brand" routerLink="/dashboard"><app-figma-icon name="brand" /><b>ИИ-помощник</b></a>
@@ -25,11 +26,12 @@ import { FigmaIcon } from './figma-icon';
         <button class="logout" type="button" (click)="logout()">Выйти</button>
       </div>
     </aside>
-    <main><ng-content /></main>
+    <main>@if (generationNotifications()) { <app-generation-feed [full]="active() === 'dashboard'" /> }<ng-content /></main>
   </div> }`,
   styleUrl: './materials-shell.scss',
 })
 export class MaterialsShell {
+  readonly generationNotifications = input(true);
   readonly active = input<'materials' | 'dashboard' | 'tests' | 'history' | 'profile'>('materials');
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);

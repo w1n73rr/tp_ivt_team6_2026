@@ -1,0 +1,52 @@
+import { DestroyRef, Injectable, inject, signal } from '@angular/core';
+import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subject, catchError, exhaustMap, of, startWith, switchMap, timer } from 'rxjs';
+import { AuthService } from '../../core/auth/auth.service';
+import { GenerationJob, GenerationSettings } from './generation-source';
+
+export interface BackgroundJob {
+  job: GenerationJob;
+  parameters: GenerationSettings & { materialId: string; name: string; language: string };
+}
+
+/** Server-owned recovery; no private job snapshots survive logout in client storage. */
+@Injectable({ providedIn: 'root' })
+export class BackgroundGeneration {
+  private readonly auth = inject(AuthService);
+  private readonly http = inject(HttpClient);
+  private readonly refresh = new Subject<void>();
+  readonly items = signal<BackgroundJob[]>([]);
+  readonly error = signal('');
+  readonly loading = signal(false);
+  readonly dismissed = signal<string[]>([]);
+  headers() { return new HttpHeaders({ Authorization: `Bearer ${this.auth.token ?? ''}` }); }
+  recover() { return this.http.get<{items: BackgroundJob[]}>('/api/generation-jobs', {headers: this.headers()}); }
+  constructor() {
+    this.auth.sessionChanges.pipe(startWith(undefined), switchMap(() => {
+      this.items.set([]); this.error.set(''); this.dismissed.set([]);
+      if (!this.auth.token) { this.loading.set(false); return of(null); }
+      const revision = this.auth.sessionRevision;
+      this.loading.set(true);
+      return this.refresh.pipe(startWith(undefined), switchMap(() => timer(0, 4000)), exhaustMap(() =>
+        this.http.get<{ items: BackgroundJob[] }>('/api/generation-jobs', { headers: this.headers() }).pipe(
+          catchError((e: unknown) => {
+            if (revision !== this.auth.sessionRevision) return of(null);
+            if (e instanceof HttpErrorResponse && [401, 403].includes(e.status)) this.items.set([]);
+            this.error.set('Не удалось обновить статусы. Генерация может продолжаться. Повторяем проверку связи.');
+            this.loading.set(false); return of(null);
+          }),
+        )),
+      );
+    }), takeUntilDestroyed(inject(DestroyRef))).subscribe(result => {
+      if (!result) return;
+      this.items.update(old => result.items.map(item => {
+        const previous = old.find(v => v.job.id === item.job.id);
+        return previous && previous.job.version > item.job.version ? previous : item;
+      }));
+      this.loading.set(false); this.error.set('');
+    });
+  }
+  reload() { this.refresh.next(); }
+  dismiss(id: string) { this.dismissed.update(ids => [...ids, id]); }
+}

@@ -24,6 +24,6 @@ export class App {
     () =>
       ['/login', '/register', '/dashboard', '/tests', '/history', '/profile'].includes(this.url().split(/[?#]/)[0]) ||
       this.url().startsWith('/materials') ||
-      this.url().startsWith('/attempts/'),
+      this.url().startsWith('/attempts/') || this.url().startsWith('/generation-jobs/'),
   );
 }

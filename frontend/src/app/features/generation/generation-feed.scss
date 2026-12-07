@@ -1,0 +1,11 @@
+:host { display:block; color:#17243b; font-family:Inter,Arial,sans-serif; }
+.feed { margin:20px 0; } h2 { font-size:20px; } h3 { margin:0; font-size:16px; overflow-wrap:anywhere; }
+article { padding:20px; margin:12px 0; border:1px solid #d9e3f6; border-radius:16px; background:white; box-shadow:0 4px 14px #132f6708; animation:appear .2s ease-out; }
+.ready { border-left:4px solid #13875e; } .failed { border-left:4px solid #ce354b; }
+.job-heading,.links { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+.links { justify-content:flex-start; } a,button { color:#245edb; font:inherit; border-radius:8px; padding:8px 12px; }
+button { background:white; border:1px solid #d9e3f6; cursor:pointer; } .primary { color:white; background:#275ff5; text-decoration:none; }
+ol { display:flex; gap:12px; padding:0; list-style:none; flex-wrap:wrap; color:#71819b; font-size:13px; }
+li { border-bottom:3px solid #e6ecf7; padding:8px 4px; } li.current { color:#245edb; border-color:#275ff5; } li.done { color:#13875e; border-color:#13875e; }
+@keyframes appear { from {opacity:0;transform:translateY(4px)} to {opacity:1;transform:none} }
+@media(prefers-reduced-motion:reduce) { article {animation:none} }

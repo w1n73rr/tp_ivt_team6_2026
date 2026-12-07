@@ -1,0 +1,50 @@
+import { Component, computed, inject, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { BackgroundGeneration } from './background-generation';
+import { generationFailure, generationStage, generationStep } from './generation-status';
+
+@Component({
+  selector: 'app-generation-feed', imports: [RouterLink],
+  template: `@if (jobs().length || feed.error() || full()) {
+    <section class="feed" aria-label="Генерация тестов">
+      <h2>{{ full() ? 'Генерация тестов' : 'Обновления генерации' }}</h2>
+      @if (feed.loading()) { <p role="status">Проверяем состояние генерации…</p> }
+      @if (feed.error()) { <p role="status">{{ feed.error() }} <button (click)="feed.reload()">Повторить</button></p> }
+      @if (full() && !feed.loading() && !feed.error() && !jobs().length) { <p>Пока нет задач генерации.</p> }
+      @for (item of jobs(); track item.job.id) {
+        <article [class.failed]="item.job.status === 'FAILED'" [class.ready]="item.job.status === 'COMPLETED'" aria-live="polite">
+          <div class="job-heading"><h3>{{ item.parameters.name }}</h3>
+            @if (!full() && terminal(item.job.status)) { <button aria-label="Скрыть уведомление" (click)="feed.dismiss(item.job.id)">Скрыть</button> }
+          </div>
+          @if (item.job.status === 'FAILED') {
+            <p><b>Не удалось создать тест</b></p><p>{{ failure(item.job.error?.code) }}</p>
+          } @else if (item.job.status === 'COMPLETED') {
+            <p><b>Тест готов</b></p>
+          } @else {
+            <p>{{ stage(item.job) }}</p>
+            <ol aria-label="Этапы создания теста">@for (label of steps; track label; let i = $index) {
+              <li [class.current]="i === step(item.job)" [class.done]="i < step(item.job)" [attr.aria-current]="i === step(item.job) ? 'step' : null">{{ i + 1 }}. {{ label }}</li>
+            }</ol>
+          }
+          <div class="links">
+            @if (item.job.status === 'COMPLETED' && item.job.quizId) {
+              <a class="primary" routerLink="/tests" [queryParams]="{test: item.job.quizId}">Перейти к тесту</a>
+            }
+            <a [routerLink]="['/generation-jobs', item.job.id]">Текущее состояние</a>
+          </div>
+        </article>
+      }
+    </section>
+  }`,
+  styleUrl: './generation-feed.scss',
+})
+export class GenerationFeed {
+  readonly feed = inject(BackgroundGeneration);
+  readonly full = input(false);
+  readonly jobId = input<string | null>(null);
+  readonly stage = generationStage; readonly failure = generationFailure; readonly step = generationStep;
+  readonly steps = ['Подготовка', 'Генерация', 'Проверка и сохранение'];
+  terminal(status: string) { return status === 'COMPLETED' || status === 'FAILED'; }
+  readonly jobs = computed(() => this.feed.items().filter(item => this.jobId() ? item.job.id === this.jobId()
+    : this.full() || !this.terminal(item.job.status) || !this.feed.dismissed().includes(item.job.id)));
+}

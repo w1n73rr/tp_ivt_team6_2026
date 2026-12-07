@@ -17,7 +17,8 @@ import { AuthService } from '../../core/auth/auth.service';
   templateUrl: './tests.html', styleUrl: './tests.scss' })
 export class TestsPage {
   readonly source = inject(TESTS_SOURCE);
-  readonly selectedTest = inject(ActivatedRoute).snapshot.queryParamMap.get('test');
+  private readonly route = inject(ActivatedRoute);
+  readonly selectedTest = signal<string | null>(null);
   private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
   private request?: Subscription;
@@ -42,7 +43,7 @@ export class TestsPage {
   readonly scenario = signal<DemoScenario>('list');
   readonly difficulties = { EASY: 'Лёгкая', MEDIUM: 'Средняя', HARD: 'Сложная' };
   readonly types = { SINGLE_CHOICE: 'Один ответ', MULTIPLE_CHOICE: 'Несколько ответов', TRUE_FALSE: 'Верно / неверно' };
-  constructor() { this.load(); }
+  constructor() { this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => { this.selectedTest.set(params.get('test')); this.load(); }); }
   load(): void {
     this.request?.unsubscribe(); this.items.set([]); this.notice.set(''); this.state.set('loading');
     if (!this.auth.token?.trim()) { this.state.set('auth'); return; }

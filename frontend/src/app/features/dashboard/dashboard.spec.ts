@@ -1,3 +1,5 @@
+import { signal } from '@angular/core';
+import { BackgroundGeneration } from '../generation/background-generation';
 import { DashboardApi, DashboardData } from './dashboard.api';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
@@ -16,7 +18,7 @@ const emptyData: DashboardData = {materialCount: 0, quizCount: 0, questionCount:
 describe('Dashboard MVP', () => {
   beforeEach(() => {
     sessionStorage.clear();
-    TestBed.configureTestingModule({ providers: [provideRouter(routes), provideHttpClient(),
+    TestBed.configureTestingModule({ providers: [{provide: BackgroundGeneration, useValue: {items: signal([]), error: signal(''), loading: signal(false), dismissed: signal([]), reload: () => {}, dismiss: () => {}}}, provideRouter(routes), provideHttpClient(),
       { provide: TESTS_SOURCE, useValue: { demo: true, list: () => of({ items: [] }) } }] });
     vi.spyOn(TestBed.inject(DashboardApi), 'summary').mockReturnValue(of(emptyData));
     vi.spyOn(TestBed.inject(AuthService), 'token', 'get').mockReturnValue('test-session');
@@ -40,7 +42,7 @@ describe('Dashboard MVP', () => {
     expect(h.routeNativeElement!.querySelector('h1')?.textContent).toBe(title);
   });
 
-  it('shows only supported actions, the common menu and the future status slot', async () => {
+  it('shows only supported actions, the common menu and the server generation feed', async () => {
     const h = await RouterTestingHarness.create();
     await h.navigateByUrl('/dashboard', Dashboard);
     const root = h.routeNativeElement!;
@@ -50,7 +52,7 @@ describe('Dashboard MVP', () => {
     }
     expect(root.querySelectorAll('.actions a').length).toBe(4);
     expect(root.querySelector('nav [aria-current="page"]')?.textContent).toContain('Главная');
-    expect(root.querySelector('.generation-status-slot')).not.toBeNull();
+    expect(root.querySelector('app-generation-feed')).not.toBeNull();
   });
 
   it('opens material loading, error, retry and empty states from the main page', async () => {
