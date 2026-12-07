@@ -38,7 +38,9 @@ CI проверенного SHA, независимое ревью и приме
 при следующей доставке. Flyway V14 хранит только SHA-256 JWT и срок его действия.
 При недоступности хранилища доступ не предоставляется (503), успешный выход не
 подтверждается. Новых переменных и зависимостей нет. Unit-проверки:
-`./backend/gradlew -p backend test --tests '*LogoutTokenTest' --tests '*JwtAuthFilterTest'`.
+`./backend/gradlew -p backend test --tests '*AuthServiceTest' --tests '*GeneratedApiContractTest' --tests '*LogoutTokenTest' --tests '*JwtAuthFilterTest'`.
+Контроллер делегирует выход в `AuthService.logout()`; сервис получает текущего
+пользователя и Bearer JWT и вызывает транзакционный отзыв в `JwtService`.
 `LogoutIntegrationTest` на отдельной TEST_DATABASE_* проверяет logout, повтор,
 другой вход владельца, другой аккаунт и новый вход после выхода; токены не логируются.
 
