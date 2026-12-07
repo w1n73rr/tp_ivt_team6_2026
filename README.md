@@ -428,7 +428,7 @@ MaterialBulkServiceTest, MaterialBulkIntegrationTest и сценарии FE; о�
 ## Архитектура и проверка контракта — tpivt6_26-168
 
 Требования: Docker/Compose >= 2.24.4; для сборки вне Docker — JDK 25, Node 24,
-зависимости FE фиксируются package-lock.json. PostgreSQL 16, SeaweedFS 4.48.
+зависимости FE фиксируются package-lock.json. PostgreSQL 16.16 (Alpine 3.24), SeaweedFS 4.56.
 
 ```mermaid
 flowchart LR
@@ -436,7 +436,7 @@ flowchart LR
  B -->|WS /api/ws/generation| N
  N -->|HTTP 8080 /api и OpenAPI| J[Java 25 / Spring Boot]
  J -->|JDBC 5432| P[(PostgreSQL 16)]
- J -->|S3 HTTP 8333| S[(SeaweedFS 4.48)]
+ J -->|S3 HTTP 8333| S[(SeaweedFS 4.56)]
  J -->|HTTPS / SSE| L[OpenRouter или Cloud.ru]
 ```
 
@@ -466,6 +466,15 @@ CI smoke проверяет, что контракт не является HTML.
 (включая devDependencies), фактически собранный BE app.jar и четыре runtime-образа
 backend/frontend/PostgreSQL/SeaweedFS одной ревизии. Gradle build plugins и локальные
 инструменты разработчика этим runtime-аудитом не покрываются.
+
+После первого полного аудита обновлены Spring Boot до 4.0.10 с согласованным
+BOM зависимостей, lockfile FE, PostgreSQL до 16.16 на Alpine 3.24, SeaweedFS
+до 4.56 и базовый nginx до Alpine 3.24. Неиспользуемый QueryDSL удалён из
+runtime и обработчиков аннотаций. Мажорная версия PostgreSQL и путь данных
+сохранены; это обновление не требует удаления томов. Проверка новых версий:
+`./backend/gradlew -p backend clean test bootJar`, затем `npm ci`, `npm test -- --watch=false`
+и `npm run build` из `frontend`. Итог отсутствия HIGH/CRITICAL подтверждается
+отчётом CI именно обновлённого SHA, а не только сменой номеров версий.
 
 Для lockfile используется режим `trivy fs --include-dev-deps`, для каталога
 с готовым JAR — `trivy rootfs`, для образов — `trivy image`. Режим `fs`
