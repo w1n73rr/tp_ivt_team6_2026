@@ -6,6 +6,13 @@ import { pathToFileURL } from 'node:url';
 export function verdict(findings, errors) {
   return errors.length ? 'tool_error' : findings.some(f => ['HIGH','CRITICAL'].includes(f.severity)) ? 'blocked' : 'clear';
 }
+export function scanArguments(target, output) {
+  // fs is the pre-build scanner; rootfs and image analyze built JARs/binaries.
+  // Only fs accepts --include-dev-deps in the pinned Trivy version.
+  return [target.mode, '--scanners', 'vuln', ...(target.mode === 'fs' ? ['--include-dev-deps'] : []),
+    '--list-all-pkgs', '--format', 'json', '--exit-code', '0', '--timeout', '10m', '--quiet',
+    '--output', output, target.value];
+}
 export function findingsFor(report, target, owner, lock) {
   return report.Results.flatMap(group => (group.Vulnerabilities ?? []).map(finding => {
     const packageInfo = lock[`node_modules/${finding.PkgName}`];
@@ -34,7 +41,7 @@ catch { summary.errors.push({ target: 'FE lockfile', outcome: 'tool_error', reas
 
 const targets = [
   { name: 'frontend-dependencies', mode: 'fs', value: 'frontend', component: 'FE', delivery: 'lockfile' },
-  { name: 'backend-jar', mode: 'fs', value: 'deploy/package/backend', component: 'BE', delivery: 'runtime' },
+  { name: 'backend-jar', mode: 'rootfs', value: 'deploy/package/backend', component: 'BE', delivery: 'runtime' },
 ];
 try {
   const config = run('docker', ['compose', 'config', '--format', 'json']);
@@ -73,9 +80,13 @@ for (const target of targets) {
       metadata.imageId = image.Id; metadata.repoDigests = image.RepoDigests ?? [];
     }
     const output = `${directory}/${target.name}.json`;
-    const result = run('trivy', [target.mode, '--scanners', 'vuln', '--include-dev-deps', '--list-all-pkgs',
-      '--format', 'json', '--exit-code', '0', '--timeout', '10m', '--quiet', '--output', output, target.value]);
-    if (result.status !== 0 || !existsSync(output)) throw new Error('SCANNER_FAILED');
+    const result = run('trivy', scanArguments(target, output));
+    if (result.status !== 0 || !existsSync(output)) {
+      // Record execution diagnostics without dumping tool output or image environments.
+      summary.errors.push({ target: target.name, outcome: 'tool_error', reason: 'SCANNER_FAILED',
+        exitStatus: result.status, signal: result.signal, systemCode: result.error?.code ?? null });
+      continue;
+    }
     const report = JSON.parse(readFileSync(output, 'utf8'));
     if (!Array.isArray(report.Results) || report.Results.length === 0) throw new Error('NO_INVENTORY');
     // Image environment/history are not required for vulnerability evidence and may contain unrelated data.

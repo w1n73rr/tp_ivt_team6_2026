@@ -465,6 +465,12 @@ CI smoke проверяет, что контракт не является HTML.
 backend/frontend/PostgreSQL/SeaweedFS одной ревизии. Gradle build plugins и локальные
 инструменты разработчика этим runtime-аудитом не покрываются.
 
+Для lockfile используется режим `trivy fs --include-dev-deps`, для каталога
+с готовым JAR — `trivy rootfs`, для образов — `trivy image`. Режим `fs`
+не инвентаризирует готовые JAR; флаг `--include-dev-deps` поддерживается
+только первым из этих режимов. Ошибка запуска содержит безопасный код
+завершения/сигнал, без вывода окружения образа.
+
 Артефакт `security-report-<SHA>` хранится 30 дней: summary.json, сырые JSON
 сканирования, версия/состояние БД сканера, SHA-256 JAR, ID и digests образов.
 Ссылка автоматически добавляется в приёмку [#169](https://github.com/w1n73rr/tp_ivt_team6_2026/issues/169).
