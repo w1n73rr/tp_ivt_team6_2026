@@ -60,7 +60,7 @@ class GeneratedApiContractTest {
         user = User.builder().id(UUID.randomUUID()).build();
         when(currentUser.get()).thenReturn(user);
         mockMvc = MockMvcBuilders.standaloneSetup(new SubjectController(subjectService, currentUser),
-                        new TagController(tagService, currentUser), new AuthController(authService,mock(tech.genna.TY3.service.jwt.JwtService.class),currentUser,mock(jakarta.servlet.http.HttpServletRequest.class)),
+                        new TagController(tagService, currentUser), new AuthController(authService),
                         new MaterialController(materialService, currentUser),
                         new FileController(mock(FileStorageService.class), mock(MaterialRepository.class), currentUser),
                         new UserController(currentUser, mock(tech.genna.TY3.service.user.PasswordService.class), mock(tech.genna.TY3.service.user.ProfileService.class)), new MvpController(currentUser, dashboardService), new AttemptController(mock(tech.genna.TY3.service.attempt.AttemptService.class), currentUser), new QuizController(mock(tech.genna.TY3.service.quiz.QuizService.class), currentUser), new GenerationController(mock(tech.genna.TY3.service.generation.GenerationStore.class), currentUser, mock(GenerationParametersService.class)), new GenerationParametersController(mock(GenerationParametersService.class)))
@@ -143,6 +143,13 @@ class GeneratedApiContractTest {
                         .content("{\"username\":\"student\",\"email\":\"student@example.org\",\"password\":\"secret123\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.token").value("jwt"));
+    }
+
+    @Test
+    void logoutDelegatesToAuthService() throws Exception {
+        mockMvc.perform(post("/api/auth/logout"))
+                .andExpect(status().isNoContent());
+        org.mockito.Mockito.verify(authService).logout();
     }
 
     @Test
