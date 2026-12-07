@@ -41,6 +41,15 @@ describe('Background generation recovery', () => {
     auth.logout(); TestBed.inject(BackgroundGeneration); vi.advanceTimersByTime(8000);
     http.expectNone('/api/generation-jobs');
   });
+  it('keeps restored failures on the dashboard without replaying old notifications', () => {
+    const feed=TestBed.inject(BackgroundGeneration);fetch().flush({items:[{...item,job:{...item.job,status:'FAILED'}}]});
+    expect(feed.items().length).toBe(1);expect(feed.notifications()).toEqual([]);
+  });
+  it('notifies when the active generation reaches a terminal status', () => {
+    const feed=TestBed.inject(BackgroundGeneration);fetch().flush({items:[item]});
+    vi.advanceTimersByTime(4000);http.expectOne('/api/generation-jobs').flush({items:[{...item,job:{...item.job,status:'COMPLETED',version:3,quizId:'saved'}}]});
+    expect(feed.notifications()).toContain('job');feed.dismiss('job');expect(feed.dismissed()).toContain('job');
+  });
   it('handles a malformed API snapshot without losing the last confirmed state', () => {
     const feed=TestBed.inject(BackgroundGeneration); fetch().flush({items:[item]});
     vi.advanceTimersByTime(4000); http.expectOne('/api/generation-jobs').flush({items:null});

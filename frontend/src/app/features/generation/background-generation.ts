@@ -20,11 +20,13 @@ export class BackgroundGeneration {
   readonly error = signal('');
   readonly loading = signal(false);
   readonly dismissed = signal<string[]>([]);
+  readonly notifications = signal<string[]>([]);
+  private received = false;
   headers() { return new HttpHeaders({ Authorization: `Bearer ${this.auth.token ?? ''}` }); }
   recover() { return this.http.get<{items: BackgroundJob[]}>('/api/generation-jobs', {headers: this.headers()}); }
   constructor() {
     this.auth.sessionChanges.pipe(startWith(undefined), switchMap(() => {
-      this.items.set([]); this.error.set(''); this.dismissed.set([]);
+      this.items.set([]); this.error.set(''); this.dismissed.set([]); this.notifications.set([]); this.received = false;
       if (!this.auth.token) { this.loading.set(false); return of(null); }
       const revision = this.auth.sessionRevision;
       this.loading.set(true);
@@ -48,6 +50,14 @@ export class BackgroundGeneration {
       );
     }), takeUntilDestroyed(inject(DestroyRef))).subscribe(result => {
       if (!result) return;
+      const oldItems = this.items();
+      const changed = result.items.filter(item => {
+        const previous = oldItems.find(v => v.job.id === item.job.id);
+        return item.job.status === 'QUEUED' || item.job.status === 'RUNNING'
+          || this.received && (!previous || previous.job.status !== item.job.status);
+      }).map(v => v.job.id);
+      this.notifications.update(ids => [...new Set([...ids, ...changed])]);
+      this.received = true;
       this.items.update(old => result.items.map(item => {
         const previous = old.find(v => v.job.id === item.job.id);
         return previous && previous.job.version > item.job.version ? previous : item;

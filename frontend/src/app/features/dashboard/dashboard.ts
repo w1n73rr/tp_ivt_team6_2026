@@ -1,3 +1,4 @@
+import { GenerationFeed } from '../generation/generation-feed';
 import { Component, inject, signal, computed, LOCALE_ID } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -11,7 +12,7 @@ import { DashboardApi, DashboardData } from './dashboard.api';
 type State = {kind: 'loading' | 'error' | 'auth'} | {kind: 'ready'; data: DashboardData};
 registerLocaleData(localeRu);
 @Component({
-  selector: 'app-dashboard', imports: [RouterLink, MaterialsShell, FigmaIcon, DatePipe, DecimalPipe],
+  selector: 'app-dashboard', imports: [GenerationFeed, RouterLink, MaterialsShell, FigmaIcon, DatePipe, DecimalPipe],
   providers: [{provide: LOCALE_ID, useValue: 'ru'}],
   templateUrl: './dashboard.html', styleUrl: './dashboard.scss',
 })

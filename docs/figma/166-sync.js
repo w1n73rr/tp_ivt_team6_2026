@@ -23,33 +23,43 @@ const paths={brand:['M2 8l10-5 10 5-10 5L2 8z','M6 10v7c4 3 8 3 12 0v-7','M22 8v
 function icon(parent,key,x,y) {const n=figma.createNodeFromSvg(`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#cad6eb" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${paths[key].map(d=>`<path d="${d}"/>`).join('')}</svg>`);parent.appendChild(n);n.x=x;n.y=y;}
 // One editable main component per active section, then instances on every screen.
 const menus={}; const entries=[['dashboard','Главная','home'],['materials','Мои материалы','folder'],['tests','Тесты','tests'],['history','История тестов','history'],['profile','Профиль','profile']];
-for (let a=0;a<entries.length;a++) {const active=entries[a][0];const c=figma.createComponent();output.appendChild(c);c.name='MVP / Меню / '+active;c.resize(220,900);c.fills=fill('132f67');c.x=a*260;c.y=-1100;icon(c,'brand',20,24);text(c,'ИИ-помощник',49,24,14,true,'ffffff');
- for(let i=0;i<entries.length;i++){const [key,label,glyph]=entries[i];const y=62+i*43+(i===4?30:0);if(key===active)box(c,'Активный раздел',14,y,192,38,'304b7e',8);icon(c,glyph,27,y+10);text(c,label,54,y+11,13,key===active,'cad6eb');}
- box(c,'Разделитель',28,245,164,1,'304b7e');const account=box(c,'Личный кабинет',14,756,192,126,'244779',10);text(account,'Пользователь',18,18,13,true,'ffffff');text(account,'Личный кабинет',18,42,11,false,'cad6eb');const out=box(account,'Выйти',10,78,172,36,'244779',8);out.strokes=fill('71819b');text(out,'Выйти',64,10,12,false,'ffffff');menus[active]=c;
+for (let a=0;a<entries.length;a++) {const active=entries[a][0];const c=figma.createComponent();output.appendChild(c);c.name='MVP / Меню / '+active;c.resize(244,900);c.fills=fill('132f67');c.x=a*260;c.y=-1100;icon(c,'brand',20,24);text(c,'ИИ-помощник',49,24,14,true,'ffffff');
+ for(let i=0;i<entries.length;i++){const [key,label,glyph]=entries[i];const y=62+i*43+(i===4?30:0);if(key===active)box(c,'Активный раздел',14,y,216,38,'304b7e',8);icon(c,glyph,27,y+10);text(c,label,54,y+11,13,key===active,'cad6eb');}
+ box(c,'Разделитель',28,245,164,1,'304b7e');const account=box(c,'Личный кабинет',14,756,216,126,'244779',10);text(account,'Пользователь',18,18,13,true,'ffffff');text(account,'Личный кабинет',18,42,11,false,'cad6eb');const out=box(account,'Выйти',10,78,172,36,'244779',8);out.strokes=fill('71819b');text(out,'Выйти',64,10,12,false,'ffffff');menus[active]=c;
 }
 function activeFor(name){return /profile|Профиль/i.test(name)?'profile':/История|истори|history/i.test(name)?'history':/материал|Загрузка|генераци|готов/i.test(name)?'materials':'tests';}
-function addMenu(f,active){const n=menus[active].createInstance();f.appendChild(n);n.x=0;n.y=0;n.resize(220,Math.min(f.height,1088));}
+function addMenu(f,active){const n=menus[active].createInstance();f.appendChild(n);n.x=0;n.y=0;n.resize(244,Math.min(f.height,1088));}
 const report=[];
 for(let i=0;i<sources.length;i++) {const source=sources[i];const f=source.clone();output.appendChild(f);f.name=`[${source.id}] ${source.name}`;f.x=(i%4)*1700;f.y=Math.floor(i/4)*1850;
  let oldWidth=source.findAll(n=>n.x===0&&n.y===0&&n.width>=200&&n.width<=300&&n.height>=source.height*.8).map(n=>n.width)[0]??220;
  const children=[...f.children];
- for(const n of children){if(n.x>=0&&n.x+n.width<=oldWidth+1&&n.height>0){n.visible=false;continue;}if(n.x>=oldWidth-1)n.x+=220-oldWidth;
+ for(const n of children){if(n.x>=0&&n.x+n.width<=oldWidth+1&&n.height>0){n.visible=false;continue;}if(n.x>=oldWidth-1)n.x+=244-oldWidth;
    // Remove obsolete global search/header in flat imported history and result screens.
    if(/^(201:|253:)/.test(source.id)&&n.y<82&&n.x>=220)n.visible=false;
  }
  // Hide nested sidebar groups/instances by their original absolute bounds; never hide main content.
  for(const n of f.findAll(n=>n.type==='INSTANCE'||n.type==='GROUP'||n.type==='FRAME')) {const b=n.absoluteBoundingBox;const fb=f.absoluteBoundingBox;if(b&&fb&&b.x-fb.x>=0&&b.x-fb.x+b.width<=oldWidth+1&&b.height>100)n.visible=false;}
  addMenu(f,activeFor(source.name));
- // Profile API now supports displayName and username in addition to the password form.
+ // Rebuild every profile state with the same two-column form as the application.
  if(source.id.startsWith('244:') && /profile/.test(source.name)) {
-   const label=f.findOne(n=>n.type==='TEXT'&&n.characters==='Ник пользователя');
-   if(label){for(const font of label.getRangeAllFontNames(0,label.characters.length))await figma.loadFontAsync(font);label.characters='Имя';
-     for(const n of f.children){if(n.x>=220&&n.y>=338)n.y+=150;}
-     const panel=f.children.find(n=>n.x>=220&&n.width>700&&n.height>=600);if(panel)panel.resize(panel.width,panel.height+150);
-     text(f,'Логин',302,338,14);const field=box(f,'username / PUT /api/users/me',302,365,726,48,'ffffff',8);field.strokes=fill('d9e3f6');text(field,'student_01',16,15,14);
-     const save=box(f,'Сохранить данные',302,425,190,42,'275ff5',8);text(save,'Сохранить данные',16,13,14,true,'ffffff');
-     if(f.height<1100)f.resize(f.width,1100);
+   for(const n of f.children)n.visible=false;
+   f.resize(1440,1088);f.fills=fill('f3f6fc');addMenu(f,'profile');
+   text(f,'Главная / Профиль',280,40,14,false,'71819b');text(f,'Профиль',280,78,32,true);
+   text(f,'Просматривайте данные аккаунта и управляйте доступом.',280,126,14,false,'71819b');
+   const left=box(f,'Данные аккаунта',280,174,548,464,'ffffff',16);
+   const right=box(f,'Безопасность',852,174,548,556,'ffffff',16);
+   for(const [panel,caption,title] of [[left,'Личные данные','Данные аккаунта'],[right,'Безопасность','Смена пароля']]){
+     panel.strokes=fill('dce5f2');text(panel,caption,28,28,12,false,'71819b');text(panel,title,28,56,20,true);
    }
+   function field(panel,label,value,y){text(panel,label,28,y,14);const input=box(panel,label+' / поле',28,y+28,492,46,'ffffff',8);input.strokes=fill('dce5f2');if(value)text(input,value,14,14,14);}
+   field(left,'Имя','Мария',138);field(left,'Логин','student_demo',232);
+   text(left,'После изменения логина войдите заново.',28,330,13,false,'71819b');
+   const save=box(left,'Сохранить данные',28,380,180,44,'275ff5',8);text(save,'Сохранить данные',16,14,14,true,'ffffff');
+   text(right,'Для изменения пароля подтвердите текущий пароль.',28,110,13,false,'71819b');
+   field(right,'Текущий пароль','',166);field(right,'Новый пароль','',260);field(right,'Повторите новый пароль','',354);
+   const submit=box(right,'Сменить пароль',28,464,160,44,'275ff5',8);text(submit,'Сменить пароль',16,14,14,true,'ffffff');
+   const stateMessage=/loading/.test(source.name)?'Загружаем профиль…':/load_error/.test(source.name)?'Не удалось загрузить профиль. Повторить':/mismatch/.test(source.name)?'Пароли не совпадают':/current_password_invalid/.test(source.name)?'Неверный текущий пароль':/policy/.test(source.name)?'Проверьте правила нового пароля':/unchanged/.test(source.name)?'Новый пароль должен отличаться от текущего':/submitting/.test(source.name)?'Сохраняем…':/unknown_outcome/.test(source.name)?'Не удалось подтвердить смену пароля. Перейти ко входу':'';
+   if(stateMessage)text(f,stateMessage,280,770,14,false,'bb293d');
  }
  for(const n of f.findAll(n=>n.type==='TEXT'&&/^00:\d\d:\d\d$/.test(n.characters))) {for(const font of n.getRangeAllFontNames(0,n.characters.length))await figma.loadFontAsync(font);n.characters=n.characters.slice(3);}
  report.push({source:source.id,result:f.id,name:f.name});
@@ -57,9 +67,13 @@ for(let i=0;i<sources.length;i++) {const source=sources[i];const f=source.clone(
 // New server-driven states: synthetic names only; same menu/colors as current frontend.
 const states=[['QUEUED','Генерация в очереди',0],['PREPARING','Читаем текст материала',0],['PREPARING_PROMPT','Подготавливаем запрос к модели',1],['WAITING_FOR_MODEL','Ожидаем ответ модели',1],['RECEIVING_RESPONSE','Получаем ответ модели',1],['GENERATING','Генерируем вопросы',1],['VALIDATING','Проверяем структуру вопросов',2],['REVIEWING_CONTENT','Проверяем содержание вопросов',2],['REVISING','Исправляем вопросы после проверки',1],['VALIDATED','Вопросы проверены, подготавливаем сохранение',2],['SAVING','Сохраняем тест',2],['COMPLETED','Тест готов',2],['FAILED','Не удалось создать тест',2],['CONNECTION','Не удалось обновить статусы. Генерация может продолжаться.',1]];
 let row=Math.ceil(sources.length/4);
-for(let i=0;i<states.length;i++){const [state,title,step]=states[i];const f=box(output,'166 / Главная / '+state,(i%4)*1700,(row+Math.floor(i/4))*1850,1440,1088,'f3f6fc');addMenu(f,'dashboard');text(f,'Здравствуйте!',256,36,32,true);text(f,'Генерация тестов',256,100,20,true);const card=box(f,'Состояние / '+state,256,150,1148,310,'ffffff',16);text(card,'Учебный материал · пример',24,24,18,true);text(card,title,24,70,16,true,state==='FAILED'?'ce354b':'17243b');
+for(let i=0;i<states.length;i++){const [state,title,step]=states[i];const f=box(output,'166 / Главная / '+state,(i%4)*1700,(row+Math.floor(i/4))*1850,1440,1088,'f3f6fc');addMenu(f,'dashboard');text(f,'Здравствуйте!',280,36,32,true);text(f,'Генерация тестов',280,100,20,true);const card=box(f,'Состояние / '+state,280,150,1120,310,'ffffff',16);text(card,'Учебный материал · пример',24,24,18,true);text(card,title,24,70,16,true,state==='FAILED'?'ce354b':'17243b');
  if(!['COMPLETED','FAILED'].includes(state)){['1. Подготовка','2. Генерация','3. Проверка и сохранение'].forEach((label,j)=>{text(card,label,24+j*320,120,14,j===step,j===step?'275ff5':'71819b');box(card,'Этап',24+j*320,149,280,3,j<step?'13875e':j===step?'275ff5':'d9e3f6');});}
  if(state==='FAILED')text(card,'Модель не успела ответить. Попробуйте повторить генерацию.',24,114,14);
+ const toast=box(f,'Уведомление / нижний правый угол',1040,864,376,200,'ffffff',16);toast.strokes=fill('dce5f2');
+ text(toast,'Учебный материал · пример',20,20,14,true);text(toast,'Закрыть',306,20,12,false,'71819b');
+ const message=text(toast,title,20,60,14,true);message.textAutoResize='HEIGHT';message.resize(336,40);
+ const link=text(toast,state==='COMPLETED'?'Перейти к тесту':'Текущее состояние',20,150,13,false,'245edb');
  const btn=box(card,'Переход',24,210,230,42,'275ff5',8);text(btn,state==='COMPLETED'?'Перейти к тесту':'Текущее состояние',16,13,14,true,'ffffff');text(card,state==='FAILED'?'Повторить генерацию · К настройкам':'',280,224,14);
 }
 console.log('Result manifest — save for review',report);figma.viewport.scrollAndZoomIntoView(output.children.filter(n=>n.type==='FRAME').slice(-states.length));figma.notify(`Подготовлены копии ${report.length} экранов и ${states.length} состояний. Исходники сохранены.`);

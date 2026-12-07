@@ -26,7 +26,7 @@ import { FigmaIcon } from './figma-icon';
         <button class="logout" type="button" (click)="logout()">Выйти</button>
       </div>
     </aside>
-    <main>@if (generationNotifications()) { <app-generation-feed [full]="active() === 'dashboard'" /> }<ng-content /></main>
+    <main><ng-content /></main>@if (generationNotifications()) { <app-generation-feed [toast]="true" /> }
   </div> }`,
   styleUrl: './materials-shell.scss',
 })

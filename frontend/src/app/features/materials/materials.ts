@@ -137,7 +137,7 @@ export class Materials implements OnInit {
         );
       }), takeUntilDestroyed(this.destroy),
     ).subscribe(result=>{
-      if(result.error) {this.message.set(result.error);return;}
+      if(result.error) {this.message.set(`Удалено материалов: 0. Не удалено: ${items.length}. ${result.error}`);return;}
       const removed=new Set(result.ids);
       this.items.update(rows=>rows.filter(row=>!removed.has(row.id)));
       removed.forEach(id=>this.selected.delete(id));

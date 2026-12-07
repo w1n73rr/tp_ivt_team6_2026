@@ -11,23 +11,25 @@
       }
       @case ('auth') { <section class="panel"><p>Требуется авторизация.</p><button type="button" (click)="login()">Перейти ко входу</button></section> }
       @case ('ready') {
-        <section class="panel">
-          <h2>Данные аккаунта</h2>
+        <div class="profile-grid"><section class="panel account-panel">
+          <p class="section-caption">Личные данные</p><h2>Данные аккаунта</h2>
           <hr>
                     <form [formGroup]="names" (ngSubmit)="saveNames()">
             <fieldset [disabled]="nameSaving() || sending()">
               <label>Имя<input formControlName="displayName" autocomplete="nickname" maxlength="100"></label>
               <label>Логин<input formControlName="username" autocomplete="username" minlength="3" maxlength="50"></label>
-              <p>Логин используется для входа. После его изменения войдите заново.</p>
+              <p class="field-hint">Логин используется для входа. После его изменения войдите заново.</p>
               @if (names.touched && names.invalid) { <p class="error">Укажите имя до 100 символов и логин от 3 до 50 символов.</p> }
               @if (nameMessage()) { <p role="status">{{ nameMessage() }}</p> }
               <button type="submit">{{ nameSaving() ? 'Сохраняем…' : 'Сохранить данные' }}</button>
             </fieldset>
           </form>
-          <h2>Смена пароля</h2>
+        </section><section class="panel security-panel">
+          <p class="section-caption">Безопасность</p><h2>Смена пароля</h2>
           <p class="subtitle">Для изменения пароля подтвердите текущий пароль.</p>
           <form [formGroup]="form" (ngSubmit)="submit()">
             <fieldset [disabled]="sending() || nameSaving()">
+              <p class="field-hint">После смены пароля потребуется войти заново.</p>
               <label>Текущий пароль<input type="password" formControlName="currentPassword" autocomplete="current-password"></label>
               @if (currentError()) { <p class="error" role="alert">{{ currentError() }}</p> }
               <label>Новый пароль<input type="password" formControlName="password" autocomplete="new-password"></label>
@@ -38,7 +40,7 @@
               <button type="submit">{{ sending() ? 'Сохраняем…' : 'Сменить пароль' }}</button>
             </fieldset>
           </form>
-        </section>
+        </section></div>
       }
     }
   </section>

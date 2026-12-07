@@ -5,16 +5,16 @@ import { generationFailure, generationStage, generationStep } from './generation
 
 @Component({
   selector: 'app-generation-feed', imports: [RouterLink],
-  template: `@if (jobs().length || feed.error() || full()) {
-    <section class="feed" aria-label="Генерация тестов">
-      <h2>{{ full() ? 'Генерация тестов' : 'Обновления генерации' }}</h2>
-      @if (feed.loading()) { <p role="status">Проверяем состояние генерации…</p> }
-      @if (feed.error()) { <p role="status">{{ feed.error() }} <button (click)="feed.reload()">Повторить</button></p> }
+  template: `@if (jobs().length || (!toast() && (feed.error() || full()))) {
+    <section class="feed" [class.toast-stack]="toast()" aria-label="Генерация тестов">
+      @if (!toast()) { <h2>{{ jobId() ? 'Текущая задача' : 'Генерация тестов' }}</h2> }
+      @if (!toast() && feed.loading()) { <p role="status">Проверяем состояние генерации…</p> }
+      @if (!toast() && feed.error()) { <p role="status">{{ feed.error() }} <button (click)="feed.reload()">Повторить</button></p> }
       @if (full() && !feed.loading() && !feed.error() && !jobs().length) { <p>Пока нет задач генерации.</p> }
       @for (item of jobs(); track item.job.id) {
         <article [class.failed]="item.job.status === 'FAILED'" [class.ready]="item.job.status === 'COMPLETED'" aria-live="polite">
           <div class="job-heading"><h3>{{ item.parameters.name }}</h3>
-            @if (!full() && terminal(item.job.status)) { <button aria-label="Скрыть уведомление" (click)="feed.dismiss(item.job.id)">Скрыть</button> }
+            @if (toast()) { <button type="button" class="dismiss" aria-label="Скрыть уведомление" (click)="feed.dismiss(item.job.id)">Закрыть</button> }
           </div>
           @if (item.job.status === 'FAILED') {
             <p><b>Не удалось создать тест</b></p><p>{{ failure(item.job.error?.code) }}</p>
@@ -22,9 +22,9 @@ import { generationFailure, generationStage, generationStep } from './generation
             <p><b>Тест готов</b></p>
           } @else {
             <p>{{ stage(item.job) }}</p>
-            <ol aria-label="Этапы создания теста">@for (label of steps; track label; let i = $index) {
+            @if (!toast()) { <ol aria-label="Этапы создания теста">@for (label of steps; track label; let i = $index) {
               <li [class.current]="i === step(item.job)" [class.done]="i < step(item.job)" [attr.aria-current]="i === step(item.job) ? 'step' : null">{{ i + 1 }}. {{ label }}</li>
-            }</ol>
+            }</ol> }
           }
           <div class="links">
             @if (item.job.status === 'COMPLETED' && item.job.quizId) {
@@ -41,10 +41,14 @@ import { generationFailure, generationStage, generationStep } from './generation
 export class GenerationFeed {
   readonly feed = inject(BackgroundGeneration);
   readonly full = input(false);
+  readonly toast = input(false);
   readonly jobId = input<string | null>(null);
   readonly stage = generationStage; readonly failure = generationFailure; readonly step = generationStep;
   readonly steps = ['Подготовка', 'Генерация', 'Проверка и сохранение'];
   terminal(status: string) { return status === 'COMPLETED' || status === 'FAILED'; }
-  readonly jobs = computed(() => this.feed.items().filter(item => this.jobId() ? item.job.id === this.jobId()
-    : this.full() || !this.terminal(item.job.status) || !this.feed.dismissed().includes(item.job.id)));
+  readonly jobs = computed(() => {
+    const items = this.feed.items().filter(item => this.jobId() ? item.job.id === this.jobId()
+      : !this.toast() || !this.feed.dismissed().includes(item.job.id) && (this.feed.notifications()?.includes(item.job.id) ?? false));
+    return this.toast() ? items.slice(0, 3) : items;
+  });
 }
