@@ -1,6 +1,6 @@
 plugins {
 	java
-	id("org.springframework.boot") version "4.0.6"
+	id("org.springframework.boot") version "4.0.10"
 	id("io.spring.dependency-management") version "1.1.7"
 	id("org.openapi.generator") version "7.20.0"
 }
@@ -73,14 +73,6 @@ dependencies {
     // JUnit 5 Jupiter
     testImplementation("org.junit.jupiter:junit-jupiter-api")
     testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine")
-
-    //QueryDSL
-    implementation("com.querydsl:querydsl-jpa:5.0.0:jakarta")
-
-    annotationProcessor("com.querydsl:querydsl-apt:5.0.0:jakarta")
-
-    annotationProcessor("jakarta.persistence:jakarta.persistence-api")
-    annotationProcessor("jakarta.annotation:jakarta.annotation-api")
 
     //Logging
     implementation("net.logstash.logback:logstash-logback-encoder:9.0")

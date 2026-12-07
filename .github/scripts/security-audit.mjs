@@ -99,6 +99,15 @@ for (const target of targets) {
       ['IMAGE_UNAVAILABLE','SCANNER_FAILED','NO_INVENTORY'].includes(error.message) ? error.message : 'REPORT_UNREADABLE' });
   }
 }
+// Databases are downloaded lazily during scanning. Capture their versions after
+// every target, so the report describes the DBs actually used by this run.
+try {
+  const version = run('trivy', ['version', '--format', 'json']);
+  if (version.status !== 0) throw new Error();
+  save('scanner-version.json', JSON.parse(version.stdout));
+} catch {
+  summary.errors.push({ target: 'scanner', outcome: 'tool_error', reason: 'FINAL_SCANNER_VERSION_UNAVAILABLE' });
+}
 summary.blockers = summary.findings.filter(f => ['HIGH', 'CRITICAL'].includes(f.severity)).length;
 summary.gate = verdict(summary.findings, summary.errors);
 save('summary.json', summary);
