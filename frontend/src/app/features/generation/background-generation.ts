@@ -51,6 +51,9 @@ export class BackgroundGeneration {
     }), takeUntilDestroyed(inject(DestroyRef))).subscribe(result => {
       if (!result) return;
       const oldItems = this.items();
+      const transitioned = result.items.filter(item => oldItems.some(previous => previous.job.id === item.job.id
+        && previous.job.status !== item.job.status)).map(item => item.job.id);
+      this.dismissed.update(ids => ids.filter(id => !transitioned.includes(id)));
       const changed = result.items.filter(item => {
         const previous = oldItems.find(v => v.job.id === item.job.id);
         return item.job.status === 'QUEUED' || item.job.status === 'RUNNING'

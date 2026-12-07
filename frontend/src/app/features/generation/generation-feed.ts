@@ -27,6 +27,7 @@ import { generationFailure, generationStage, generationStep } from './generation
             }</ol> }
           }
           <div class="links">
+            @if (toast() && feed.error()) { <p role="status">Статус временно не обновляется. Проверяем связь.</p> }
             @if (item.job.status === 'COMPLETED' && item.job.quizId) {
               <a class="primary" routerLink="/tests" [queryParams]="{test: item.job.quizId}">Перейти к тесту</a>
             }
