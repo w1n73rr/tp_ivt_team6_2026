@@ -18,7 +18,7 @@ const emptyData: DashboardData = {materialCount: 0, quizCount: 0, questionCount:
 describe('Dashboard MVP', () => {
   beforeEach(() => {
     sessionStorage.clear();
-    TestBed.configureTestingModule({ providers: [{provide: BackgroundGeneration, useValue: {items: signal([]), error: signal(''), loading: signal(false), dismissed: signal([]), reload: () => {}, dismiss: () => {}}}, provideRouter(routes), provideHttpClient(),
+    TestBed.configureTestingModule({ providers: [{provide: BackgroundGeneration, useValue: {items: signal([]), error: signal(''), loading: signal(false), notifications: signal([]), dismissed: signal([]), reload: () => {}, dismiss: () => {}}}, provideRouter(routes), provideHttpClient(),
       { provide: TESTS_SOURCE, useValue: { demo: true, list: () => of({ items: [] }) } }] });
     vi.spyOn(TestBed.inject(DashboardApi), 'summary').mockReturnValue(of(emptyData));
     vi.spyOn(TestBed.inject(AuthService), 'token', 'get').mockReturnValue('test-session');
@@ -42,7 +42,7 @@ describe('Dashboard MVP', () => {
     expect(h.routeNativeElement!.querySelector('h1')?.textContent).toBe(title);
   });
 
-  it('shows only supported actions, the common menu and the server generation feed', async () => {
+  it('shows only supported actions, the common menu and only floating generation notifications', async () => {
     const h = await RouterTestingHarness.create();
     await h.navigateByUrl('/dashboard', Dashboard);
     const root = h.routeNativeElement!;
@@ -52,7 +52,15 @@ describe('Dashboard MVP', () => {
     }
     expect(root.querySelectorAll('.actions a').length).toBe(4);
     expect(root.querySelector('nav [aria-current="page"]')?.textContent).toContain('Главная');
-    expect(root.querySelector('app-generation-feed')).not.toBeNull();
+    expect(root.querySelector('main app-generation-feed')).toBeNull();
+    expect(root.querySelector('app-materials-shell > .layout > app-generation-feed')).not.toBeNull();
+  });
+
+  it('does not render a history of failed generations inside the dashboard', async () => {
+    TestBed.inject(BackgroundGeneration).items.set([{job:{id:'old',materialId:'material',status:'FAILED',version:3},parameters:{materialId:'material',name:'Старая ошибка генерации',questionCount:5,difficulty:'MEDIUM',questionType:'SINGLE_CHOICE',language:'ru'}}]);
+    const h = await RouterTestingHarness.create('/dashboard');
+    expect(h.routeNativeElement!.textContent).not.toContain('Старая ошибка генерации');
+    expect(h.routeNativeElement!.querySelector('main app-generation-feed')).toBeNull();
   });
 
   it('opens material loading, error, retry and empty states from the main page', async () => {

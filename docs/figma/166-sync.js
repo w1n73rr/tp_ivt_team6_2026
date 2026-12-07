@@ -67,13 +67,30 @@ for(let i=0;i<sources.length;i++) {const source=sources[i];const f=source.clone(
 // New server-driven states: synthetic names only; same menu/colors as current frontend.
 const states=[['QUEUED','Генерация в очереди',0],['PREPARING','Читаем текст материала',0],['PREPARING_PROMPT','Подготавливаем запрос к модели',1],['WAITING_FOR_MODEL','Ожидаем ответ модели',1],['RECEIVING_RESPONSE','Получаем ответ модели',1],['GENERATING','Генерируем вопросы',1],['VALIDATING','Проверяем структуру вопросов',2],['REVIEWING_CONTENT','Проверяем содержание вопросов',2],['REVISING','Исправляем вопросы после проверки',1],['VALIDATED','Вопросы проверены, подготавливаем сохранение',2],['SAVING','Сохраняем тест',2],['COMPLETED','Тест готов',2],['FAILED','Не удалось создать тест',2],['CONNECTION','Не удалось обновить статусы. Генерация может продолжаться.',1]];
 let row=Math.ceil(sources.length/4);
-for(let i=0;i<states.length;i++){const [state,title,step]=states[i];const f=box(output,'166 / Главная / '+state,(i%4)*1700,(row+Math.floor(i/4))*1850,1440,1088,'f3f6fc');addMenu(f,'dashboard');text(f,'Здравствуйте!',280,36,32,true);text(f,'Генерация тестов',280,100,20,true);const card=box(f,'Состояние / '+state,280,150,1120,310,'ffffff',16);text(card,'Учебный материал · пример',24,24,18,true);text(card,title,24,70,16,true,state==='FAILED'?'ce354b':'17243b');
- if(!['COMPLETED','FAILED'].includes(state)){['1. Подготовка','2. Генерация','3. Проверка и сохранение'].forEach((label,j)=>{text(card,label,24+j*320,120,14,j===step,j===step?'275ff5':'71819b');box(card,'Этап',24+j*320,149,280,3,j<step?'13875e':j===step?'275ff5':'d9e3f6');});}
- if(state==='FAILED')text(card,'Модель не успела ответить. Попробуйте повторить генерацию.',24,114,14);
+function dashboard(f) {
+ addMenu(f,'dashboard');text(f,'Здравствуйте!',280,36,32,true);text(f,'Продолжим подготовку к экзаменам',280,84,14,false,'71819b');text(f,'Быстрые действия',280,132,20,true);
+ const actions=[['Мои материалы','Откройте список загруженных материалов'],['Загрузить материал','PDF, DOCX или TXT'],['Создать тест','Выберите материал для теста'],['Открыть тесты','Выберите тест для прохождения']];
+ actions.forEach(([label,hint],j)=>{const a=box(f,label,280+(j%2)*572,176+Math.floor(j/2)*116,548,96,j===3?'275ff5':'ffffff',16);a.strokes=fill('dce5f2');text(a,label,24,24,15,true,j===3?'ffffff':'17243b');text(a,hint,24,54,13,false,j===3?'ffffff':'71819b');});
+ [['Материалов','12'],['Тестов','8'],['Вопросов','65'],['Завершённых попыток','15']].forEach(([label,value],j)=>{const c=box(f,label,280+j*286,424,262,124,'ffffff',16);c.strokes=fill('dce5f2');text(c,label,24,24,14,false,'71819b');text(c,value,24,56,32,true);});
+ const chart=box(f,'Ваша активность',280,572,1120,300,'ffffff',16);chart.strokes=fill('dce5f2');text(chart,'Ваша активность',24,24,20,true);text(chart,'Завершённые попытки за последние 7 дней',24,60,14,false,'71819b');
+ [1,3,0,2,1,4,4].forEach((value,j)=>{if(value)box(chart,'Завершённые попытки',48+j*144,244-value*28,64,value*28,j===6?'275ff5':'b9c9eb',6);text(chart,String(value),68+j*144,218-value*28,13,false,'71819b');text(chart,String(j+1).padStart(2,'0')+'.12',58+j*144,260,12,false,'71819b');});
+}
+const defaultHome=box(output,'166 / Главная / без списка генераций',0,row*1850,1440,1088,'f3f6fc');dashboard(defaultHome);row++;
+for(let i=0;i<states.length;i++){
+ const [state,title,step]=states[i];
+ const f=box(output,'166 / Главная / уведомление / '+state,(i%4)*1700,(row+Math.floor(i/4))*1850,1440,1088,'f3f6fc');dashboard(f);
  const toast=box(f,'Уведомление / нижний правый угол',1040,864,376,200,'ffffff',16);toast.strokes=fill('dce5f2');
  text(toast,'Учебный материал · пример',20,20,14,true);text(toast,'Закрыть',306,20,12,false,'71819b');
  const message=text(toast,title,20,60,14,true);message.textAutoResize='HEIGHT';message.resize(336,40);
- const link=text(toast,state==='COMPLETED'?'Перейти к тесту':'Текущее состояние',20,150,13,false,'245edb');
- const btn=box(card,'Переход',24,210,230,42,'275ff5',8);text(btn,state==='COMPLETED'?'Перейти к тесту':'Текущее состояние',16,13,14,true,'ffffff');text(card,state==='FAILED'?'Повторить генерацию · К настройкам':'',280,224,14);
+ text(toast,state==='COMPLETED'?'Перейти к тесту':'Текущее состояние',20,150,13,false,'245edb');
 }
-console.log('Result manifest — save for review',report);figma.viewport.scrollAndZoomIntoView(output.children.filter(n=>n.type==='FRAME').slice(-states.length));figma.notify(`Подготовлены копии ${report.length} экранов и ${states.length} состояний. Исходники сохранены.`);
+row+=Math.ceil(states.length/4);
+for(let i=0;i<states.length;i++){
+ const [state,title,step]=states[i];const f=box(output,'166 / Отдельная страница состояния / '+state,(i%4)*1700,(row+Math.floor(i/4))*1850,1440,1088,'f3f6fc');addMenu(f,'materials');
+ text(f,'Мои материалы / Генерация теста',280,36,14,false,'71819b');text(f,'Состояние генерации',280,80,32,true);
+ const card=box(f,'Текущая задача / '+state,280,164,1120,336,'ffffff',16);card.strokes=fill('dce5f2');text(card,'Учебный материал · пример',24,24,18,true);text(card,'5 вопросов · Средняя сложность · Один ответ',24,66,14,false,'71819b');text(card,title,24,108,16,true,state==='FAILED'?'ce354b':'17243b');
+ if(!['COMPLETED','FAILED'].includes(state)){['1. Подготовка','2. Генерация','3. Проверка и сохранение'].forEach((label,j)=>{text(card,label,24+j*320,160,14,j===step,j===step?'275ff5':'71819b');box(card,'Этап',24+j*320,190,280,3,j<step?'13875e':j===step?'275ff5':'d9e3f6');});}
+ if(state==='FAILED')text(card,'Модель не успела ответить. Попробуйте повторить генерацию.',24,152,14);
+ const btn=box(card,'Переход',24,246,230,44,'275ff5',8);text(btn,state==='COMPLETED'?'Перейти к тесту':state==='FAILED'?'Повторить генерацию':'На главную',16,14,14,true,'ffffff');if(state==='FAILED')text(card,'К настройкам',280,260,14,false,'245edb');
+}
+console.log('Result manifest — save for review',report);figma.currentPage.selection=[defaultHome];figma.viewport.scrollAndZoomIntoView([defaultHome]);figma.notify(`Подготовлены копии ${report.length} экранов и ${states.length} состояний. Исходники сохранены.`);
