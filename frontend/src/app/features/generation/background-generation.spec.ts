@@ -41,4 +41,9 @@ describe('Background generation recovery', () => {
     auth.logout(); TestBed.inject(BackgroundGeneration); vi.advanceTimersByTime(8000);
     http.expectNone('/api/generation-jobs');
   });
+  it('handles a malformed API snapshot without losing the last confirmed state', () => {
+    const feed=TestBed.inject(BackgroundGeneration); fetch().flush({items:[item]});
+    vi.advanceTimersByTime(4000); http.expectOne('/api/generation-jobs').flush({items:null});
+    expect(feed.items()[0].job.status).toBe('RUNNING'); expect(feed.error()).not.toBe('');
+  });
 });

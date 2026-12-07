@@ -1,7 +1,7 @@
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Subject, catchError, exhaustMap, of, startWith, switchMap, timer } from 'rxjs';
+import { Subject, catchError, exhaustMap, map, of, startWith, switchMap, timer } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { GenerationJob, GenerationSettings } from './generation-source';
 
@@ -30,6 +30,14 @@ export class BackgroundGeneration {
       this.loading.set(true);
       return this.refresh.pipe(startWith(undefined), switchMap(() => timer(0, 4000)), exhaustMap(() =>
         this.http.get<{ items: BackgroundJob[] }>('/api/generation-jobs', { headers: this.headers() }).pipe(
+          map(result => {
+            if (!Array.isArray(result?.items) || result.items.some(item => !item?.job?.id || !Number.isInteger(item.job.version)
+              || !['QUEUED','RUNNING','COMPLETED','FAILED'].includes(item.job.status) || !item.parameters
+              || typeof item.parameters.name !== 'string' || item.parameters.materialId !== item.job.materialId)) {
+              throw new Error('Invalid generation snapshot');
+            }
+            return result;
+          }),
           catchError((e: unknown) => {
             if (revision !== this.auth.sessionRevision) return of(null);
             if (e instanceof HttpErrorResponse && [401, 403].includes(e.status)) this.items.set([]);
