@@ -11,12 +11,13 @@ import { AuthService } from '../../core/auth/auth.service';
 
 @Component({
   imports: [MaterialsShell, GenerationFeed, RouterLink],
+  styleUrl: './generation-feed.scss',
   template: `<app-materials-shell active="materials" [generationNotifications]="false">
     <h1>Состояние генерации</h1><app-generation-feed [full]="true" [jobId]="id()" />
     @if (feed.items().find(matches); as item) {
       @if (item.job.status === 'FAILED') {
         <p>Материал и параметры сохранены. Повтор создаст новую задачу.</p>
-        <button type="button" [disabled]="sending()" (click)="retry()">{{ sending() ? 'Отправляем…' : 'Повторить генерацию' }}</button>
+        <button class="primary" type="button" [disabled]="sending()" (click)="retry()">{{ sending() ? 'Отправляем…' : 'Повторить генерацию' }}</button>
         <a [routerLink]="['/materials', item.parameters.materialId, 'generate']" [queryParams]="{fromJob: id()}">К настройкам</a>
       }
     }
