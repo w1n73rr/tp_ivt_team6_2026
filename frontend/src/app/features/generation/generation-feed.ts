@@ -16,6 +16,7 @@ import { generationFailure, generationStage, generationStep } from './generation
           <div class="job-heading"><h3>{{ item.parameters.name }}</h3>
             @if (toast()) { <button type="button" class="dismiss" aria-label="Скрыть уведомление" (click)="feed.dismiss(item.job.id)">Закрыть</button> }
           </div>
+          @if (!toast()) { <p>{{ item.parameters.questionCount }} вопросов · {{ difficulties[item.parameters.difficulty] }} · {{ types[item.parameters.questionType] }}</p> }
           @if (item.job.status === 'FAILED') {
             <p><b>Не удалось создать тест</b></p><p>{{ failure(item.job.error?.code) }}</p>
           } @else if (item.job.status === 'COMPLETED') {
@@ -46,6 +47,8 @@ export class GenerationFeed {
   readonly jobId = input<string | null>(null);
   readonly stage = generationStage; readonly failure = generationFailure; readonly step = generationStep;
   readonly steps = ['Подготовка', 'Генерация', 'Проверка и сохранение'];
+  readonly difficulties = {EASY:'Лёгкая сложность',MEDIUM:'Средняя сложность',HARD:'Сложный уровень'};
+  readonly types = {SINGLE_CHOICE:'Один ответ',MULTIPLE_CHOICE:'Несколько ответов',TRUE_FALSE:'Верно/неверно'};
   terminal(status: string) { return status === 'COMPLETED' || status === 'FAILED'; }
   readonly jobs = computed(() => {
     const items = this.feed.items().filter(item => this.jobId() ? item.job.id === this.jobId()

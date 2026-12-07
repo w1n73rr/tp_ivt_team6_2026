@@ -13,7 +13,8 @@ import { AuthService } from '../../core/auth/auth.service';
   imports: [MaterialsShell, GenerationFeed, RouterLink],
   styleUrl: './generation-feed.scss',
   template: `<app-materials-shell active="materials" [generationNotifications]="false">
-    <h1>Состояние генерации</h1><app-generation-feed [full]="true" [jobId]="id()" />
+    <div class="job-page"><p class="breadcrumb">Мои материалы / Генерация теста</p>
+    <h1>Состояние генерации</h1><p>Здесь сохраняется текущий статус и результат создания теста.</p><app-generation-feed [full]="true" [jobId]="id()" />
     @if (feed.items().find(matches); as item) {
       @if (item.job.status === 'FAILED') {
         <p>Материал и параметры сохранены. Повтор создаст новую задачу.</p>
@@ -23,7 +24,7 @@ import { AuthService } from '../../core/auth/auth.service';
     }
     @if (!feed.loading() && !feed.error() && !feed.items().find(matches)) { <p role="status">Задача недоступна в последних генерациях. Проверьте раздел «Тесты» или вернитесь к материалу.</p> }
     @if (error()) { <p role="alert">{{ error() }}</p> }
-    <a routerLink="/dashboard">На главную</a>
+    <a routerLink="/dashboard">На главную</a></div>
   </app-materials-shell>`,
 })
 export class GenerationJobPage {

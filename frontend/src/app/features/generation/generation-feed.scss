@@ -1,6 +1,7 @@
 :host { display:block; color:#17243b; font-family:Inter,Arial,sans-serif; }
 * { box-sizing:border-box; }
 .feed { margin:32px 0; max-width:1120px; } h2 { font-size:20px; margin:0 0 16px; } h3 { margin:0; font-size:16px; font-weight:600; overflow-wrap:anywhere; }
+.job-page {max-width:1120px;margin:8px 0 40px;} .job-page h1{font-size:32px;line-height:1.2;margin:24px 0 12px;} .job-page .breadcrumb{font-size:14px;color:#71819b;}
 article { padding:24px; margin:12px 0; border:1px solid #dce5f2; border-radius:16px; background:white; box-shadow:0 3px 12px #17243b05; animation:appear .18s ease-out; }
 .ready { border-left:3px solid #13875e; } .failed { border-left:3px solid #ce354b; }
 p { font-size:14px; line-height:1.55; color:#62738e; margin:12px 0; } p b { color:#17243b; font-weight:600; }
