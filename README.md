@@ -475,6 +475,19 @@ runtime и обработчиков аннотаций. Мажорная вер�
 `./backend/gradlew -p backend clean test bootJar`, затем `npm ci`, `npm test -- --watch=false`
 и `npm run build` из `frontend`. Итог отсутствия HIGH/CRITICAL подтверждается
 отчётом CI именно обновлённого SHA, а не только сменой номеров версий.
+Полный набор BE-тестов требует отдельной БД и `TEST_DATABASE_*`, как описано
+в разделе тестирования; в CI она создаётся автоматически. Без неё локальный
+интеграционный прогон не является успешным.
+
+Образы PostgreSQL и SeaweedFS собираются из `deploy/runtime/*/Dockerfile`:
+применяются исправления Alpine, а в PostgreSQL устанавливается официальный
+gosu 1.20 с закреплёнными SHA-256 для amd64/arm64. nginx тоже получает
+исправления Alpine. После обновления репозитория выполните `docker compose up --build -d`.
+В CI внутренние `CI_DATABASE_IMAGE` и `CI_STORAGE_IMAGE` обозначают образы
+проверяемого SHA; приложение не требует новых переменных окружения. В GHCR
+публикуются все четыре проверенных образа: backend, frontend, database, storage.
+`deploy/compose/registry.yml` использует их единый `IMAGE_TAG`, без пересборки
+и без загрузки непроверенных исходных образов БД/хранилища при развёртывании.
 
 Для lockfile используется режим `trivy fs --include-dev-deps`, для каталога
 с готовым JAR — `trivy rootfs`, для образов — `trivy image`. Режим `fs`

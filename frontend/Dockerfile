@@ -26,6 +26,8 @@ RUN npm run build
 # Берём лёгкий Nginx.
 FROM nginx:stable-alpine3.24 AS runtime-base
 
+RUN apk upgrade --no-cache
+
 # Удаляем стандартную страницу Nginx.
 RUN rm -rf /usr/share/nginx/html/*
 

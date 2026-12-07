@@ -2,11 +2,13 @@
 # !override requires Docker Compose >= 2.24.4.
 services:
   exam-ai-db:
+    image: ${CI_DATABASE_IMAGE:-tpivt-ci-database:local}
     ports: !reset []
     volumes: !override
       - type: tmpfs
         target: /var/lib/postgresql/data
   seaweedfs:
+    image: ${CI_STORAGE_IMAGE:-tpivt-ci-storage:local}
     restart: "no"
     ports: !reset []
     volumes: !override

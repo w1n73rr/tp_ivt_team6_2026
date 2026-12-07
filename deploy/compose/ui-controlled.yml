@@ -1,7 +1,9 @@
 # Отдельные одноразовые зависимости тестового Java-сервера на runner.
 services:
   db:
-    image: postgres:16.16-alpine3.24
+    image: ${CI_DATABASE_IMAGE:-tpivt-postgres:16.16-security}
+    build:
+      context: ../runtime/postgres
     environment:
       POSTGRES_DB: generation_ui_controlled
       POSTGRES_USER: ci_user
@@ -14,7 +16,9 @@ services:
       timeout: 3s
       retries: 30
   s3:
-    image: chrislusf/seaweedfs:4.56
+    image: ${CI_STORAGE_IMAGE:-tpivt-seaweedfs:4.56-security}
+    build:
+      context: ../runtime/seaweedfs
     command: [server, "-dir=/data", "-s3", "-s3.port=8333", "-master.volumeSizeLimitMB=1024", "-volume.max=32"]
     environment:
       AWS_ACCESS_KEY_ID: ci-only-access
