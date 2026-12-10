@@ -15,7 +15,10 @@ RUN ./gradlew bootJar -x test --no-daemon
 FROM eclipse-temurin:25-jre AS runtime-base
 WORKDIR /app
 
-RUN apt-get update && apt-get install -y --no-install-recommends curl \
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends --only-upgrade \
+        libc-bin libc-gconv-modules-extra libc6 locales \
+    && apt-get install -y --no-install-recommends curl \
     && rm -rf /var/lib/apt/lists/*
 
 RUN useradd -m springuser && chown -R springuser:springuser /app
