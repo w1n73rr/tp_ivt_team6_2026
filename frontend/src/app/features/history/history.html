@@ -21,7 +21,7 @@
                 @for (item of view.data.items; track item.id) {
                   <tr>
                     <th scope="row"><strong>{{ item.quiz.name }}</strong><small>Попытка завершена</small>@if (!item.quizAvailable) { <small>Исходный тест удалён или недоступен</small> }</th>
-                    <td><span class="score">{{ item.scorePercent }}%</span><small>{{ item.score }} / {{ item.quiz.questionCount }}</small></td>
+                    <td><span class="score">{{ formatPercent(item.scorePercent) }}%</span><small>{{ formatScore(item.score) }} / {{ item.quiz.questionCount }}</small></td>
                     <td>{{ item.completedAt | date:'dd.MM.yyyy, HH:mm' }}<small>Завершено</small></td>
                     <td><a class="result-link" [routerLink]="['/attempts', item.id, 'result']" [queryParams]="{ from: 'history', sourceUnavailable: item.quizAvailable ? null : '1' }">Посмотреть результат</a></td>
                   </tr>

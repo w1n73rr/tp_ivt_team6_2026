@@ -1,3 +1,4 @@
+import { formatScore, formatPercent } from '../../core/score-format';
 import { createRequestKey } from '../../core/request-key';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
@@ -43,6 +44,8 @@ export function formatDuration(seconds: number): string {
   styleUrl: './attempt-result.scss',
 })
 export class AttemptResultPage {
+  readonly formatScore = formatScore;
+  readonly formatPercent = formatPercent;
   private readonly http = inject(HttpClient);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);

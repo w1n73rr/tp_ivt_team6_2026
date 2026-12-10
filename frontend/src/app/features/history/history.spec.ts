@@ -15,12 +15,14 @@ describe('History page', () => {
     http.expectOne('/api/attempts?page=0&size=20').flush({
       items: ['a', 'b'].map(id => ({
         id, quiz: { name: '<img src=x>', materialName: 'Лекция', questionCount: 5 },
-        score: 2, scorePercent: 40, completedAt: '2026-12-01T10:00:00Z', quizAvailable: false,
+        score: 2.5, scorePercent: 50, completedAt: '2026-12-01T10:00:00Z', quizAvailable: false,
       })), page: 0, size: 20, totalElements: 2,
     });
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelectorAll('tbody tr')).toHaveLength(2);
     expect(fixture.nativeElement.querySelector('img')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.score').textContent).toContain('50,0%');
+    expect(fixture.nativeElement.querySelector('td small').textContent).toContain('2,50 / 5');
     expect([...fixture.nativeElement.querySelectorAll('.result-link')].map((link: unknown) =>
       (link as HTMLAnchorElement).getAttribute('href'))).toEqual(['/attempts/a/result?from=history&sourceUnavailable=1', '/attempts/b/result?from=history&sourceUnavailable=1']);
     TestBed.inject(AuthService).logout();
