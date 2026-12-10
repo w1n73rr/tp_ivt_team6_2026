@@ -83,9 +83,9 @@ public class QuizResultUiTest {
         result.openPage(attemptId);
         assertCounters(count);
         result.questions.shouldHave(size(count));
-        result.question(0).outcome.shouldHave(exactText("Верно · 1 / 1"));
-        result.question(count - 2).outcome.shouldHave(exactText("Неверно · 0 / 1"));
-        result.question(count - 1).outcome.shouldHave(exactText("Пропущено · 0 / 1"));
+        result.question(0).outcome.shouldHave(exactText("Верно · 1,00 / 1"));
+        result.question(count - 2).outcome.shouldHave(exactText("Неверно · 0,00 / 1"));
+        result.question(count - 1).outcome.shouldHave(exactText("Пропущено · 0,00 / 1"));
         for (int i = 0; i < count; i++) {
             var question = result.question(i);
             question.text.shouldHave(exactText("Вопрос QA " + (i + 1)));
