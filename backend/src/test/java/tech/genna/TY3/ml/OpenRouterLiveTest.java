@@ -33,7 +33,7 @@ class OpenRouterLiveTest {
             assertNotNull(input);
             source = new String(input.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
         }
-        String model = cloudru ? System.getenv().getOrDefault("CLOUDRU_MODEL", "deepseek-ai/DeepSeek-V4-Flash")
+        String model = cloudru ? System.getenv().getOrDefault("CLOUDRU_MODEL", "deepseek-ai/DeepSeek-V4.1-Flash-1017")
                 : System.getenv().getOrDefault("OPENROUTER_MODEL", "nvidia/nemotron-3.5-super-vl:free");
         boolean reasoning = Boolean.parseBoolean(System.getenv().getOrDefault("OPENROUTER_REASONING_ENABLED", "false"));
         int output = cloudru ? Integer.parseInt(System.getenv().getOrDefault("CLOUDRU_MAX_OUTPUT_TOKENS", "12000")) : 12000;
