@@ -18,6 +18,8 @@ export class AuthService {
 
   private accessToken: string | null = null;
   private revision = 0;
+  // Only a non-private unknown-outcome screen may survive session invalidation.
+  passwordChangePending = false;
   private expiryTimer?: ReturnType<typeof setTimeout>;
   private readonly changes = new Subject<void>();
   readonly sessionChanges = this.changes.asObservable();
