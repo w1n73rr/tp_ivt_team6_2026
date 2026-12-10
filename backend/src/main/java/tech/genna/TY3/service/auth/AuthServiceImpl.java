@@ -1,5 +1,8 @@
 package tech.genna.TY3.service.auth;
 
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
+import tech.genna.TY3.security.CurrentUser;
 import tech.genna.TY3.api.model.AuthResponse;
 import tech.genna.TY3.api.model.LoginRequest;
 import tech.genna.TY3.api.model.RegisterRequest;
@@ -24,6 +27,18 @@ public class AuthServiceImpl implements AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final AuthenticationManager authenticationManager;
+    private final CurrentUser currentUser;
+    private final HttpServletRequest httpRequest;
+
+    @Override
+    public void logout() {
+        User user = currentUser.get();
+        String header = httpRequest.getHeader("Authorization");
+        if (header == null || !header.startsWith("Bearer ") || header.length() == 7) {
+            throw new AuthenticationCredentialsNotFoundException("Authentication required");
+        }
+        jwtService.revoke(header.substring(7), user);
+    }
 
     public AuthResponse register(RegisterRequest request) {
         if (userRepository.existsByUsername(request.getUsername())) {

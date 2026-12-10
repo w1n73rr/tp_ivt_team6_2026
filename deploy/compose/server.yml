@@ -13,12 +13,14 @@ x-server-defaults: &server-defaults
 services:
   seaweedfs:
     <<: *server-defaults
+    build: !reset null
     ports: !reset []
     mem_limit: 768m
     cpus: 1.0
 
   exam-ai-db:
     <<: *server-defaults
+    build: !reset null
     ports: !reset []
     mem_limit: 768m
     cpus: 1.0

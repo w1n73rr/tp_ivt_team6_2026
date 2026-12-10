@@ -32,4 +32,17 @@ class JwtAuthFilterTest {
         verifyNoInteractions(users);
         assertNull(SecurityContextHolder.getContext().getAuthentication());
     }
+    @Test void unavailableRevocationStorageFailsClosedWithoutLeakingDetails() throws Exception {
+        var jwt=mock(JwtService.class);var users=mock(UserDetailsService.class);
+        var principal=mock(UserDetails.class);
+        when(jwt.extractUsername(any())).thenReturn("owner");
+        when(users.loadUserByUsername("owner")).thenReturn(principal);
+        when(jwt.isTokenValid(any(),any())).thenThrow(new org.springframework.dao.DataAccessResourceFailureException("private SQL and token"));
+        var request=new MockHttpServletRequest("GET","/api/quizzes");request.addHeader("Authorization","Bearer synthetic-token");
+        var response=new MockHttpServletResponse();var chain=new MockFilterChain();
+        new JwtAuthFilter(jwt,users).doFilter(request,response,chain);
+        assertEquals(503,response.getStatus());assertNull(chain.getRequest());
+        assertFalse(response.getContentAsString().contains("private SQL"));
+        assertNull(SecurityContextHolder.getContext().getAuthentication());
+    }
 }

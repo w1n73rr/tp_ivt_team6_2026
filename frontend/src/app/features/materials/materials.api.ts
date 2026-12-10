@@ -26,6 +26,9 @@ export class MaterialsApi {
   delete(id: string): Observable<void> {
     return this.http.delete<void>(`/api/materials/${encodeURIComponent(id)}`, { headers: this.headers() });
   }
+  deleteMany(ids: string[]): Observable<{deletedIds: string[]}> {
+    return this.http.post<{deletedIds: string[]}>('/api/materials/bulk-delete', {materialIds: ids}, {headers: this.headers()});
+  }
   file(id: string, inline = false) {
     return this.http.get(`/api/materials/${encodeURIComponent(id)}/${inline ? 'file' : 'download'}`, {
       headers: this.headers(), responseType: 'blob', observe: 'response',

@@ -43,6 +43,22 @@ class QuizCrudIntegrationTest extends BaseTest {
     private final List<UUID> owners = new ArrayList<>(), jobs = new ArrayList<>();
     private record Session(UUID id, String token) {}
 
+    @Test void completedJobCanBeRecoveredByNewHttpClientsWithoutRegeneration() {
+        var owner=register();var stranger=register();
+        var quiz=generate(owner,material(owner.id()),"Recovered",QuestionType.SINGLE_CHOICE);
+        UUID job=jobs.getLast();String path="/api/generation-jobs/"+job;
+        var first=call(owner,"GET",path,null).expect(200);
+        var second=call(owner,"GET",path,null).expect(200);
+        assertEquals("COMPLETED",first.string("status"));
+        assertEquals(quiz.getId().toString(),first.string("quizId"));
+        assertEquals(first.string("status"),second.string("status"));
+        assertEquals(first.string("quizId"),second.string("quizId"));
+        assertEquals(2,model.calls.get(),"Status recovery must not call the model again");
+        call(stranger,"GET",path,null).expect(404);
+        call(stranger,"GET","/api/generation-jobs/"+UUID.randomUUID(),null).expect(404);
+        call(null,"GET",path,null).expect(401);
+    }
+
     @BeforeEach
     void resetProvider() {
         model.invalidCount = false;

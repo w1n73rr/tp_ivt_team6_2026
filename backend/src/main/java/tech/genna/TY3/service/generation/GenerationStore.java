@@ -69,6 +69,16 @@ public class GenerationStore {
     }
 
     /** Claim only work which has never started; an unknown external outcome is not retried automatically. */
+    public record RecoveryItem(GenerationJob job, GenerationParameters parameters) {}
+
+    @Transactional(readOnly = true)
+    public List<RecoveryItem> recent(User user) {
+        return jdbc.query("SELECT * FROM generation_jobs WHERE user_id = ? "
+                + "AND (status <> 'COMPLETED' OR EXISTS (SELECT 1 FROM quizzes WHERE job_id = generation_jobs.id AND user_id = generation_jobs.user_id)) "
+                + "ORDER BY CASE WHEN status IN ('QUEUED', 'RUNNING') THEN 0 ELSE 1 END, created_at DESC, id DESC LIMIT 50",
+                (rs, n) -> { var job = map(rs); return new RecoveryItem(response(job), job.parameters()); }, user.getId());
+    }
+
     public Optional<Job> lockNext() {
         return jdbc.query("SELECT * FROM generation_jobs WHERE status = 'QUEUED' ORDER BY created_at, id "
                 + "LIMIT 1 FOR UPDATE SKIP LOCKED", (rs, n) -> map(rs)).stream().findFirst();
