@@ -37,11 +37,12 @@ export class ProfilePage {
   }, { validators: passwordsMatch });
 
   constructor() {
+    this.destroyRef.onDestroy(() => { this.auth.passwordChangePending = false; });
     this.auth.sessionChanges.pipe(takeUntilDestroyed()).subscribe(() => {
       this.form.reset();
       this.names.reset();
       this.username.set('');
-      this.state.set('auth');
+      this.state.set(this.auth.passwordChangePending ? 'unknown' : 'auth');
     });
     this.load.pipe(
       startWith(undefined),
@@ -93,6 +94,7 @@ export class ProfilePage {
   reload(): void { this.load.next(); }
 
   login(): void {
+    this.auth.passwordChangePending = false;
     this.form.reset();
     this.auth.logout();
     void this.router.navigateByUrl('/login');
@@ -106,6 +108,7 @@ export class ProfilePage {
     this.newError.set('');
     const { currentPassword, password } = this.form.getRawValue();
     this.sending.set(true);
+    this.auth.passwordChangePending = true;
     this.http.put('/api/users/me/password', { currentPassword, newPassword: password }, { observe: 'response' }).pipe(
       takeUntil(this.auth.sessionChanges),
       takeUntilDestroyed(this.destroyRef),
@@ -118,6 +121,7 @@ export class ProfilePage {
       error: (error: HttpErrorResponse) => {
         if (error.status === 401) { this.login(); return; }
         if (error.status === 400) {
+          this.auth.passwordChangePending = false;
           switch (error.error?.code) {
             case 'CURRENT_PASSWORD_INVALID': this.currentError.set('Текущий пароль неверен.'); return;
             case 'PASSWORD_POLICY_VIOLATION': this.newError.set('Пароль должен содержать от 6 до 100 символов.'); return;
@@ -130,7 +134,11 @@ export class ProfilePage {
   }
 
   private unknown(): void {
+    this.auth.passwordChangePending = true;
     this.form.reset();
+    this.names.reset();
+    this.username.set('');
     this.state.set('unknown');
+    this.auth.logout();
   }
 }

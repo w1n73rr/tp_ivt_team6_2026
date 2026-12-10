@@ -1,0 +1,90 @@
+{
+  "environment": "Existing tp_ivt_team6_2026; FE c0de1d1 and BE password fix JAR; no remote stand or release claim",
+  "transport": "Actual upstream request; response body cut after actual 204 or400. No credentials persisted.",
+  "checks": [
+    {
+      "check": "204 synthetic account",
+      "passed": true
+    },
+    {
+      "check": "204 no automatic redirect",
+      "passed": true
+    },
+    {
+      "check": "204 unknown message persists",
+      "passed": true
+    },
+    {
+      "check": "204 private form absent",
+      "passed": true
+    },
+    {
+      "check": "204 private session cleared",
+      "passed": true
+    },
+    {
+      "check": "204 exactly one upstream PUT",
+      "passed": true
+    },
+    {
+      "check": "204 actual password outcome",
+      "passed": true
+    },
+    {
+      "check": "204 explicit login works",
+      "passed": true
+    },
+    {
+      "check": "400 synthetic account",
+      "passed": true
+    },
+    {
+      "check": "400 no automatic redirect",
+      "passed": true
+    },
+    {
+      "check": "400 unknown message persists",
+      "passed": true
+    },
+    {
+      "check": "400 private form absent",
+      "passed": true
+    },
+    {
+      "check": "400 private session cleared",
+      "passed": true
+    },
+    {
+      "check": "400 exactly one upstream PUT",
+      "passed": true
+    },
+    {
+      "check": "400 actual password outcome",
+      "passed": true
+    },
+    {
+      "check": "400 explicit login works",
+      "passed": true
+    }
+  ],
+  "transports": [
+    {
+      "kind": "204",
+      "events": [
+        {
+          "upstreamStatus": 204,
+          "droppedAfterUpstream": true
+        }
+      ]
+    },
+    {
+      "kind": "400",
+      "events": [
+        {
+          "upstreamStatus": 400,
+          "droppedAfterUpstream": true
+        }
+      ]
+    }
+  ]
+}

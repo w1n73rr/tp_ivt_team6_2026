@@ -42,7 +42,7 @@ export class MaterialsShell {
       this.sessionVisible.set(false);
       for (const dialog of dialogs.openDialogs) dialog.addPanelClass('session-ended-dialog');
       dialogs.closeAll();
-      void this.router.navigateByUrl('/login', { replaceUrl: true });
+      if (!this.auth.passwordChangePending) void this.router.navigateByUrl('/login', { replaceUrl: true });
     });
   }
   readonly displayName = computed(() => this.auth.username() || 'Пользователь');

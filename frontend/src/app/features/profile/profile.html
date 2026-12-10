@@ -1,3 +1,10 @@
+@if (state() === 'unknown') {
+  <main class="unknown-outcome"><section class="panel" aria-labelledby="unknown-heading">
+    <h1 id="unknown-heading">Смена пароля</h1>
+    <p role="alert">Не удалось подтвердить смену пароля. Войдите с новым паролем. Если он не подходит, попробуйте прежний</p>
+    <button type="button" (click)="login()">Перейти ко входу</button>
+  </section></main>
+} @else {
 <app-materials-shell active="profile">
   <section class="profile">
     <p class="breadcrumb">Главная / Профиль</p>
@@ -6,9 +13,6 @@
     @switch (state()) {
       @case ('loading') { <p class="panel" role="status">Загружаем профиль…</p> }
       @case ('error') { <section class="panel"><h2>Не удалось загрузить профиль</h2><button type="button" (click)="reload()">Повторить</button></section> }
-      @case ('unknown') {
-        <section class="panel"><p role="alert">Не удалось подтвердить смену пароля. Войдите с новым паролем. Если он не подходит, попробуйте прежний</p><button type="button" (click)="login()">Перейти ко входу</button></section>
-      }
       @case ('auth') { <section class="panel"><p>Требуется авторизация.</p><button type="button" (click)="login()">Перейти ко входу</button></section> }
       @case ('ready') {
         <div class="profile-grid"><section class="panel account-panel">
@@ -45,3 +49,5 @@
     }
   </section>
 </app-materials-shell>
+
+}

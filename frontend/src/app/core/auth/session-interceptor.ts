@@ -17,7 +17,10 @@ export const sessionInterceptor: HttpInterceptorFn = (request, next) => {
     filter(() => revision === auth.sessionRevision),
     catchError(error => {
       if (revision !== auth.sessionRevision) return EMPTY;
-      if (error instanceof HttpErrorResponse && error.status === 401) auth.logout();
+      if (error instanceof HttpErrorResponse && error.status === 401) {
+        if (path === '/api/users/me/password') auth.passwordChangePending = false;
+        auth.logout();
+      }
       return throwError(() => error);
     }),
   );

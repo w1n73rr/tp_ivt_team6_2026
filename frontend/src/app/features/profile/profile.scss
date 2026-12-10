@@ -13,3 +13,5 @@ button:hover {background:#2052d7;} button:disabled,fieldset:disabled button {opa
 input:focus-visible,button:focus-visible {outline:3px solid #8bb5ff;outline-offset:2px;}
 @media(max-width:1000px){.profile-grid{grid-template-columns:1fr;}.panel{padding:24px;}.profile{max-width:740px;}}
 @media(prefers-reduced-motion:no-preference){input{transition:border-color 160ms ease;}button{transition:background-color 160ms ease,opacity 160ms ease;}}
+
+.unknown-outcome { max-width:640px; margin:clamp(24px,8vh,96px) auto; padding:0 20px; }
