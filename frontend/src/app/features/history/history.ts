@@ -1,3 +1,4 @@
+import { formatScore, formatPercent } from '../../core/score-format';
 import { DatePipe } from '@angular/common';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
@@ -24,6 +25,8 @@ type State = { kind: 'loading' | 'error' | 'auth' } | { kind: 'ready'; data: His
   styleUrl: './history.scss',
 })
 export class HistoryPageComponent {
+  readonly formatScore = formatScore;
+  readonly formatPercent = formatPercent;
   readonly state = signal<State>({ kind: 'loading' });
   readonly requestedPage = signal(0);
   private readonly load = new Subject<number>();

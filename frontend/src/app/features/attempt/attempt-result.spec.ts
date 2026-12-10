@@ -22,7 +22,7 @@ it('shows server counts, clears on route changes and distinguishes result errors
   const http = TestBed.inject(HttpTestingController);
   const request = (id: string) => http.expectOne('/api/attempts/' + id + '/result');
   request('a').flush({
-    attemptId: 'a', quiz: { name: 'Личный тест' }, score: 2, scorePercent: 40, totalQuestions: 5,
+    attemptId: 'a', quiz: { name: 'Личный тест' }, score: 2.5, scorePercent: 50, totalQuestions: 5,
     correctCount: 2, incorrectCount: 1, skippedCount: 2, durationSeconds: 765,
     items: [{
       question: { id: 'q1', position: 1, text: 'Вопрос', options: [{ id: 'right', text: 'Верный вариант' }] },
@@ -32,7 +32,9 @@ it('shows server counts, clears on route changes and distinguishes result errors
   fixture.detectChanges();
   expect([...fixture.nativeElement.querySelectorAll('dd')].map((node: Element) => node.textContent))
     .toEqual(['2', '1', '2', '5', '12:45', '—', '—', '—']);
-  expect(fixture.nativeElement.querySelector('.badge').textContent).toContain('Пропущено · 0 / 1');
+  expect(fixture.nativeElement.querySelector('.ring strong').textContent).toContain('50,0%');
+  expect(fixture.nativeElement.querySelector('.score p').textContent).toContain('2,50');
+  expect(fixture.nativeElement.querySelector('.badge').textContent).toContain('Пропущено · 0,00 / 1');
   expect(fixture.nativeElement.querySelector('.question.skipped .selected')).toBeNull();
   expect(fixture.nativeElement.querySelector('.question.skipped .empty').textContent).toContain('Не отвечено');
   expect(fixture.nativeElement.querySelector('.question .expected').textContent).toContain('Верный вариант');

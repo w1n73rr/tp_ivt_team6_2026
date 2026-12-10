@@ -32,9 +32,9 @@
         @let result = view.result;
         <section class="panel score">
           <div class="ring" [style.--score]="result.scorePercent + '%'">
-            <strong>{{ result.scorePercent.toLocaleString('ru-RU', { minimumFractionDigits: 1, maximumFractionDigits: 2 }) }}%</strong>
+            <strong>{{ formatPercent(result.scorePercent) }}%</strong>
           </div>
-          <p>Вы набрали {{ result.score.toLocaleString('ru-RU', { minimumFractionDigits: 1 }) }} из {{ result.totalQuestions }} баллов.</p>
+          <p>Вы набрали {{ formatScore(result.score) }} из {{ result.totalQuestions }} баллов.</p>
         </section>
         <dl class="stats">
           <div class="panel correct"><span aria-hidden="true">✓</span><dt>Правильных</dt><dd>{{ result.correctCount }}</dd></div>
@@ -52,7 +52,7 @@
           <h2>Ответы по вопросам</h2>
           @for (item of result.items; track item.question.id) {
             <article class="panel question" [class.correct]="item.outcome === 'CORRECT'" [class.incorrect]="item.outcome === 'INCORRECT'" [class.skipped]="item.outcome === 'SKIPPED'">
-              <div class="question-header"><strong>Вопрос {{ item.question.position }}</strong><span class="badge">{{ outcomes[item.outcome] }} · {{ item.score }} / 1</span></div>
+              <div class="question-header"><strong>Вопрос {{ item.question.position }}</strong><span class="badge">{{ outcomes[item.outcome] }} · {{ formatScore(item.score) }} / 1</span></div>
               <h3>{{ item.question.text }}</h3>
               @if (item.question.type === 'MULTIPLE_CHOICE') {
                 <div class="option-review">

@@ -62,6 +62,7 @@ class PasswordIntegrationTest {
             call("PUT", "/api/users/me/password", null, Map.of("currentPassword", oldPassword, "newPassword", next), 401);
             String[][] refusals = {{"wrong", next, "CURRENT_PASSWORD_INVALID"},
                     {oldPassword, "short", "PASSWORD_POLICY_VIOLATION"},
+                    {oldPassword, "x".repeat(101), "PASSWORD_POLICY_VIOLATION"},
                     {oldPassword, "      ", "PASSWORD_POLICY_VIOLATION"},
                     {oldPassword, oldPassword, "PASSWORD_UNCHANGED"}};
             for (String[] refusal : refusals) {
@@ -90,6 +91,32 @@ class PasswordIntegrationTest {
             call("GET", "/api/quizzes", unrelated, null, 200);
         } finally {
             jdbc.update("DELETE FROM users WHERE username IN (?, ?)", owner, other);
+        }
+    }
+
+    @Test void boundaryPasswordsWorkWithLegacyAccountAndRevokeBothSessions() throws Exception {
+        String owner = "pw-" + UUID.randomUUID();
+        String current = " old password ";
+        try {
+            call("POST", "/api/auth/register", null,
+                    Map.of("username", owner, "email", owner + "@example.invalid", "password", current), 200);
+            // Existing accounts have a raw BCrypt hash. Changing one requires no schema migration.
+            jdbc.update("UPDATE users SET password = ? WHERE username = ?",
+                    new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder(4).encode(current), owner);
+            for (String next : new String[]{" " + "x".repeat(98) + " ", "new123", " " + "я".repeat(98) + " "}) {
+                String first = login(owner, current, 200), second = login(owner, current, 200);
+                var response = call("PUT", "/api/users/me/password", first,
+                        Map.of("currentPassword", current, "newPassword", next), 204);
+                assertTrue(response.body().isEmpty());
+                call("GET", "/api/users/me", first, null, 401);
+                call("GET", "/api/users/me", second, null, 401);
+                login(owner, current, 401);
+                if (!next.equals(next.trim())) login(owner, next.trim(), 401);
+                active(login(owner, next, 200));
+                current = next;
+            }
+        } finally {
+            jdbc.update("DELETE FROM users WHERE username = ?", owner);
         }
     }
 }
