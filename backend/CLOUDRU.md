@@ -1,5 +1,7 @@
 # Cloud.ru Foundation Models для генерации теста
 
+> Решение PO от 10 декабря: текущая модель — `deepseek-ai/DeepSeek-V4.1-Flash-1017`. Прежняя V4-Flash удалена из каталога. Исторические результаты ниже относятся к прежней модели и не подтверждают новый live-прогон. Для существующего стенда обновить CLOUDRU_MODEL в его конфигурации; новый default не переопределяет явно заданное старое значение.
+
 Основное описание модуля, схема, промпт и JSON — [ML.md](ML.md). Эта страница дополняет его настройкой Cloud.ru.
 
 Подключение Cloud.ru принято в dev в рамках ML-64/126.
@@ -36,7 +38,7 @@ Cloud.ru → Пользователи → Сервисные аккаунты �
 ```dotenv
 ML_PROVIDER=cloudru
 CLOUDRU_API_KEY=<Key Secret>
-CLOUDRU_MODEL=deepseek-ai/DeepSeek-V4-Flash
+CLOUDRU_MODEL=deepseek-ai/DeepSeek-V4.1-Flash-1017
 CLOUDRU_TIMEOUT_SECONDS=120
 CLOUDRU_MAX_OUTPUT_TOKENS=12000
 ```
@@ -71,7 +73,7 @@ Remove-Item Env:ML_SANDBOX_COUNT
 
 ```powershell
 $env:ML_PROVIDER='cloudru'
-$env:CLOUDRU_MODEL='deepseek-ai/DeepSeek-V4-Flash'
+$env:CLOUDRU_MODEL='deepseek-ai/DeepSeek-V4.1-Flash-1017'
 $env:ML_LIVE_TEST='true'
 $env:ML_LIVE_TYPE='single_choice'
 $env:ML_LIVE_COUNT='5'

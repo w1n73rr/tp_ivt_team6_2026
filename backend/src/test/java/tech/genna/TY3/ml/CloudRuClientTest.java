@@ -17,7 +17,7 @@ class CloudRuClientTest {
             requests.incrementAndGet();
             assertEquals("Bearer synthetic.cloud-key", exchange.getRequestHeaders().getFirst("Authorization"));
             var body = Json.read(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
-            assertEquals("deepseek-ai/DeepSeek-V4-Flash", body.get("model"));
+            assertEquals("deepseek-ai/DeepSeek-V4.1-Flash-1017", body.get("model"));
             assertEquals(true, body.get("stream"));
             assertEquals(Map.of("type", "json_object"), body.get("response_format"));
             assertEquals(4000, ((Number) body.get("max_tokens")).intValue());
@@ -31,7 +31,7 @@ class CloudRuClientTest {
         });
         server.start();
         try {
-            var client = new CloudRuClient("synthetic.cloud-key", "deepseek-ai/DeepSeek-V4-Flash",
+            var client = new CloudRuClient("synthetic.cloud-key", "deepseek-ai/DeepSeek-V4.1-Flash-1017",
                     URI.create("http://localhost:" + server.getAddress().getPort() + "/chat"), Duration.ofSeconds(3), 4000);
             AtomicInteger first = new AtomicInteger();
             assertEquals("{\"ok\":true}", client.complete("system", "user", first::incrementAndGet));
@@ -50,7 +50,7 @@ class CloudRuClientTest {
         });
         server.start();
         try {
-            var client = new CloudRuClient("synthetic", "deepseek-ai/DeepSeek-V4-Flash",
+            var client = new CloudRuClient("synthetic", "deepseek-ai/DeepSeek-V4.1-Flash-1017",
                     URI.create("http://localhost:" + server.getAddress().getPort() + "/chat"), Duration.ofSeconds(3), 4000);
             var failure = assertThrows(GenerationFailure.class, () -> client.complete("s", "u", () -> {}));
             assertEquals(GenerationFailure.Code.MODEL_UNAVAILABLE, failure.code());
@@ -61,7 +61,7 @@ class CloudRuClientTest {
 
     @Test void missingOrInvalidSecretFailsBeforeNetwork() {
         for (String key : new String[] {"", "bad\nheader"}) {
-            var client = new CloudRuClient(key, "deepseek-ai/DeepSeek-V4-Flash", Duration.ofSeconds(1), 4000);
+            var client = new CloudRuClient(key, "deepseek-ai/DeepSeek-V4.1-Flash-1017", Duration.ofSeconds(1), 4000);
             assertEquals(GenerationFailure.Code.NOT_CONFIGURED, assertThrows(GenerationFailure.class,
                     () -> client.complete("system", "user", () -> {})).code());
         }
