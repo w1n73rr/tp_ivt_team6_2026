@@ -249,7 +249,7 @@ public class QuizResultUiTest {
         result.incorrectCount.shouldHave(exactText("1"));
         result.skippedCount.shouldHave(exactText("1"));
         result.totalCount.shouldHave(exactText(Integer.toString(count)));
-        result.score.shouldHave(exactText("Вы набрали " + (count - 2) + ",0 из " + count + " баллов."));
+        result.score.shouldHave(exactText("Вы набрали " + (count - 2) + ",00 из " + count + " баллов."));
     }
 
     private void assertNoPrivateResult() {
