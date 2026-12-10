@@ -5,7 +5,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import tech.genna.TY3.security.PasswordHashing;
 import org.springframework.web.server.ResponseStatusException;
 import tech.genna.TY3.entity.User;
 import tech.genna.TY3.repository.UserRepository;
@@ -16,7 +17,7 @@ import static org.mockito.Mockito.*;
 
 class PasswordServiceTest {
     final UserRepository users = mock(UserRepository.class);
-    final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder(4);
+    final PasswordEncoder encoder = PasswordHashing.create();
     final PasswordService service = new PasswordService(users, encoder);
     User user;
     String hash;
@@ -55,6 +56,24 @@ class PasswordServiceTest {
         assertFalse(encoder.matches("new password", user.getPassword()));
         assertEquals(8, user.getSessionVersion());
         verify(users).save(user);
+    }
+    @Test void maximumLengthPasswordIsAcceptedWithoutTruncation() {
+        String next = " " + "x".repeat(98) + " ";
+        service.change(user, " old password ", next);
+        assertTrue(encoder.matches(next, user.getPassword()));
+        assertFalse(encoder.matches(next.substring(0, 72), user.getPassword()));
+        assertEquals(8, user.getSessionVersion());
+    }
+    @Test void minimumLengthPasswordIsAccepted() {
+        service.change(user, " old password ", "new123");
+        assertTrue(encoder.matches("new123", user.getPassword()));
+        assertEquals(8, user.getSessionVersion());
+    }
+    @Test void unicodeMaximumLengthIsNotLimitedByUtf8Bytes() {
+        String next = " " + "я".repeat(98) + " ";
+        service.change(user, " old password ", next);
+        assertTrue(encoder.matches(next, user.getPassword()));
+        assertFalse(encoder.matches(next.trim(), user.getPassword()));
     }
     @Test void stalePrincipalCannotChangePasswordAgain() {
         var principal = User.builder().id(user.getId()).sessionVersion(6).build();
