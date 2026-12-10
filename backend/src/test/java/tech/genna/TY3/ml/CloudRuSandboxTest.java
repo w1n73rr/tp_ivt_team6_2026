@@ -20,7 +20,7 @@ class CloudRuSandboxTest {
                 Files.writeString(folder.resolve(type + "-system.txt"), system);
                 Files.writeString(folder.resolve(type + "-user.json"), user);
                 Files.writeString(folder.resolve(type + "-request.json"), Json.write(Map.of(
-                        "model", "deepseek-ai/DeepSeek-V4-Flash", "stream", true,
+                        "model", "deepseek-ai/DeepSeek-V4.1-Flash-1017", "stream", true,
                         "temperature", 0.2, "max_tokens", 12000,
                         "response_format", Map.of("type", "json_object"),
                         "messages", List.of(Map.of("role", "system", "content", system),

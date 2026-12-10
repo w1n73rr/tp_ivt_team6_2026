@@ -1,5 +1,7 @@
 # ML/LLM — генерация тестов по учебному материалу
 
+> Решение PO от 10 декабря: текущая модель — `deepseek-ai/DeepSeek-V4.1-Flash-1017`. Прежняя V4-Flash удалена из каталога. Исторические результаты ниже относятся к прежней модели и не подтверждают новый live-прогон. Для существующего стенда обновить CLOUDRU_MODEL в его конфигурации; новый default не переопределяет явно заданное старое значение.
+
 Обновлено 30 ноября 2026 года. Документ предназначен разработчику, тестировщику и участнику, который принимает сопровождение ML. Подключение Cloud.ru принято в dev. Исправление диагностики и согласование лимитов для DOCX / 10 multiple-choice готовятся в ветке fix/tpivt6_26-163-docx-output-limit от dev a49682b. Замеры, проверки и ограничения приёмки: [ML-163.md](ML-163.md).
 
 ## Зачем нужен модуль
@@ -270,7 +272,7 @@ Explain each answer using the source. Output no Markdown.
 ```dotenv
 ML_PROVIDER=cloudru
 CLOUDRU_API_KEY=<Key Secret сервисного аккаунта Foundation Models>
-CLOUDRU_MODEL=deepseek-ai/DeepSeek-V4-Flash
+CLOUDRU_MODEL=deepseek-ai/DeepSeek-V4.1-Flash-1017
 CLOUDRU_TIMEOUT_SECONDS=120
 CLOUDRU_MAX_OUTPUT_TOKENS=12000
 ML_TOTAL_TIMEOUT_SECONDS=240
