@@ -6,6 +6,21 @@ import { pathToFileURL } from 'node:url';
 
 function require(condition, message) { if (!condition) throw new Error(message); }
 const safeCode = code => typeof code === 'string' && /^[A-Z_]{1,64}$/.test(code) ? code : 'UNKNOWN';
+const privateAttemptFields = new Set(['correctOptionIds', 'isCorrect', 'correct', 'explanation', 'score', 'scorePercent', 'sourceId']);
+
+function containsPrivateAttemptField(value) {
+  return value !== null && typeof value === 'object' && Object.entries(value)
+    .some(([key, child]) => privateAttemptFields.has(key) || containsPrivateAttemptField(child));
+}
+
+export function verifyAttemptStart(detail, quizId, questionCount) {
+  const attempt = detail?.attempt;
+  require(typeof attempt?.id === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(attempt.id), 'Не получен UUID попытки');
+  require(attempt.quiz?.id === quizId, 'Попытка относится к другому тесту');
+  require(attempt.status === 'IN_PROGRESS', 'Ожидалась начатая попытка IN_PROGRESS');
+  require(Array.isArray(detail.questions) && detail.questions.length === questionCount, 'Неверное число вопросов в попытке');
+  require(!containsPrivateAttemptField(detail), 'Ответ запуска попытки раскрывает закрытые поля');
+}
 
 export function verifyResult(status, quizzes, expectUnconfigured = false, expected = { questionCount: 5, questionType: 'SINGLE_CHOICE' }) {
   require(Array.isArray(quizzes?.items), 'API не вернул список тестов');
@@ -91,9 +106,15 @@ export async function checkGeneration({ baseUrl, file, timeout = 450, expectUnco
     if (!expectUnconfigured) {
       evidence.quizId = status.quizId;
       evidence.savedQuestionCount = quizzes.items[0].questionCount;
+      const { value: detail } = await request('POST', `/api/quizzes/${status.quizId}/attempts`, 201,
+        undefined, token, { 'Idempotency-Key': randomUUID() });
+      verifyAttemptStart(detail, status.quizId, questionCount);
+      evidence.attemptId = detail.attempt.id;
+      evidence.attemptStartStatus = detail.attempt.status;
+      evidence.attemptQuestionCount = detail.questions.length;
     }
     evidence.result = 'PASSED';
-    console.log(expectUnconfigured ? 'Успех: проверен NOT_CONFIGURED без сохранения; реальная модель не проверена' : 'Успех: реальная генерация, идемпотентность, доступ и повторное чтение сохранённого теста');
+    console.log(expectUnconfigured ? 'Успех: проверен NOT_CONFIGURED без сохранения; реальная модель не проверена' : 'Успех: реальная генерация, идемпотентность, доступ, повторное чтение теста и запуск попытки');
   } finally {
     evidence.durationSeconds = Math.round((Date.now() - started) / 1000);
     await mkdir(dirname(report), { recursive: true });
