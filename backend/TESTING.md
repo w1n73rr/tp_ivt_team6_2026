@@ -21,7 +21,7 @@
 ssh -i ~/.ssh/id_ed25519 deploy@84.54.56.192
 ```
 
-В /opt/tpivt используйте основной docker-compose.yml, deploy/compose/registry.yml и deploy/compose/server.yml из одной принятой версии. Условия первого запуска и четыре обязательных секрета описаны в корневом README. В существующем локальном серверном .env укажите через редактор, без ключа в командной строке:
+В `/opt/tpivt` сначала проверьте `sudo docker compose ls`. Переиспользуйте фактический серверный проект из этого списка, его Compose-файлы, override и `.env`. Не переименовывайте серверный проект в локальное имя: это создаст новые контейнеры/тома. Перед командами задайте TPIVT_EXISTING_PROJECT равным проверенному имени существующего серверного проекта. Ниже показан пример для `docker-compose.yml`, `deploy/compose/registry.yml` и `deploy/compose/server.yml` из одной принятой версии. Условия первого запуска и четыре обязательных секрета описаны в [корневом README](../README.md#быстрый-старт). В существующем локальном серверном `.env` укажите через редактор, без ключа в командной строке:
 
 ```dotenv
 OPENROUTER_API_KEY=<выделенный тестовый ключ, только в настоящем .env>
@@ -34,46 +34,41 @@ IMAGE_TAG=sha-<проверенный и опубликованный SHA с BE-
 
 GENERATION_WORKERS=1 ограничивает одновременные генерации для слабой ВМ; остальные принятые задачи ждут в PostgreSQL. Локальная модель/GPU не нужны. Это стартовая настройка, её достаточность под нагрузкой ещё нужно измерить.
 
-Не копируйте IMAGE_TAG из примера буквально. Нужен реально опубликованный парный тег frontend/backend из зелёного CI, содержащий изменения dev 682d97a или более поздние. Старый первый релиз sha-a22830c... из README не подтверждает наличие ML. Push в Сферу сам по себе не публикует образы GHCR и не развёртывает сервер. Пока подходящего тега нет, используйте отдельный локальный стенд из следующего раздела; не подменяйте проверку принятых изменений старым образом.
+Не копируйте IMAGE_TAG из примера буквально. Нужен реально опубликованный парный тег frontend/backend из зелёного CI, содержащий изменения dev 682d97a или более поздние. Старый первый релиз sha-a22830c... из README не подтверждает наличие ML. Push в Сферу сам по себе не публикует образы GHCR и не развёртывает сервер. Пока подходящего тега нет, используйте действующий локальный проект с тестовыми данными, как описано ниже.
 
 После выбора реального тега:
 
 ```bash
 cd /opt/tpivt
+sudo docker compose ls
 chmod 600 .env
-sudo docker compose --env-file .env -f docker-compose.yml -f deploy/compose/registry.yml -f deploy/compose/server.yml config --quiet
-sudo docker compose --env-file .env -f docker-compose.yml -f deploy/compose/registry.yml -f deploy/compose/server.yml pull
-sudo docker compose --env-file .env -f docker-compose.yml -f deploy/compose/registry.yml -f deploy/compose/server.yml up -d --no-build --wait --wait-timeout 300
-sudo docker compose --env-file .env -f docker-compose.yml -f deploy/compose/registry.yml -f deploy/compose/server.yml ps
+sudo docker compose -p "${TPIVT_EXISTING_PROJECT:?Set existing server project from compose ls}" --env-file .env -f docker-compose.yml -f deploy/compose/registry.yml -f deploy/compose/server.yml config --quiet
+sudo docker compose -p "${TPIVT_EXISTING_PROJECT:?Set existing server project from compose ls}" --env-file .env -f docker-compose.yml -f deploy/compose/registry.yml -f deploy/compose/server.yml pull
+sudo docker compose -p "${TPIVT_EXISTING_PROJECT:?Set existing server project from compose ls}" --env-file .env -f docker-compose.yml -f deploy/compose/registry.yml -f deploy/compose/server.yml up -d --no-build --wait --wait-timeout 300
+sudo docker compose -p "${TPIVT_EXISTING_PROJECT:?Set existing server project from compose ls}" --env-file .env -f docker-compose.yml -f deploy/compose/registry.yml -f deploy/compose/server.yml ps
 ```
 
 Ключ читается основным Compose из серверного .env и передаётся только backend; менять Dockerfile или собирать образ с ключом не нужно. После изменения .env повторите up: обычный restart не применяет новое окружение контейнера. Не публикуйте config без --quiet или docker inspect. Не меняйте существующие пароли БД/S3 ради этого шага.
 
 Для первого совместного прогона нужна новая БД или БД, совместимая с принятой dev-цепочкой V1/V2/V3/V4/V6/V7. Экспериментальные БД со старой V4 задач и V5 статусов не подключать; автоматический repair/удаление volumes не предусмотрены. Перед обновлением сервера с данными согласуйте резервное копирование и миграции; эта инструкция не выполняет обновление автоматически.
 
-После healthcheck обслуживающий сервер участник передаёт тестировщику адрес и SHA. На текущем сервере наружу опубликован nginx:80, backend не обязан слушать публичный :8080. Проверяйте API по адресу http://84.54.56.192/api/... через nginx. Работайте с отдельными тестовыми аккаунтами и материалами. Автоматический smoke ниже запускайте на одноразовом локальном стенде, а не на сервере с пользовательскими данными.
+После healthcheck обслуживающий сервер участник передаёт тестировщику адрес и SHA. На текущем сервере наружу опубликован nginx:80, backend не обязан слушать публичный :8080. Проверяйте API по адресу http://84.54.56.192/api/... через nginx. Работайте с отдельными тестовыми аккаунтами и материалами. Автоматический smoke ниже пишет данные и требует локального проекта с тестовой БД.
 
 ## Собственный локальный стенд
 
-1. Получите актуальный dev; для воспроизводимого сравнения запишите git rev-parse HEAD. Не запускайте прежнюю БД экспериментальной BE-60 с другими V4/V5. Используйте новый Compose-проект и новые volumes; старые пользовательские данные не удаляйте.
-2. По корневому README создайте .env из .env.example. Заполните независимыми случайными значениями POSTGRES_PASSWORD, JWT_SECRET, S3_ACCESS_KEY и S3_SECRET_KEY. Это обязательно, значения шаблона пустые.
-3. Укажите OPENROUTER_MODEL=nvidia/nemotron-3.5-super-vl:free. По умолчанию reasoning выключен. Ключ можно записать в игнорируемый корневой .env либо передать скрытым вводом в окружение процесса, как ниже. .env.ml.local используется ручным ML-скриптом и автоматически не является env-файлом Docker Compose.
-4. Убедитесь, что Docker работает и локальные порты 3000/8080/5432/8333 свободны; при необходимости настройте *_PORT в .env.
+1. Получите актуальный `dev` и запишите `git rev-parse HEAD`. Выполните `docker compose ls` и переиспользуйте проект `tp_ivt_team6_2026`, его Compose-файлы, override и `.env`. Для проверки другой ветки обновляйте нужный сервис в том же проекте.
+2. Интеграционные тесты требуют выделенной тестовой БД. Если существующий проект использует рабочую БД, пропустите локальный автоматический сценарий до появления разрешённого тестового окружения. Другой Compose-проект, контейнеры параллельного стенда и новые тома создавайте только по явной просьбе. Первый запуск проекта описан в [корневом README](../README.md#быстрый-старт).
+3. Настройте провайдера и модель по корневому README. Введите ключ в используемый проектом `.env` через редактор. Файл `.env.ml.local` предназначен для ручного ML-скрипта.
+4. Для уже работающего проекта используйте опубликованные порты. Перед запуском остановленного проекта убедитесь, что его порты свободны.
 
-PowerShell 7: ключ не попадает в текст команды и не выводится. Запустите из корня репозитория:
+Из корня репозитория обновите backend в существующем проекте:
 
 ```powershell
-$secret = Read-Host 'Ключ OpenRouter (ввод скрыт)' -AsSecureString
-try {
-    $env:OPENROUTER_API_KEY = [Net.NetworkCredential]::new('', $secret).Password
-    docker compose -p ml-acceptance up --build
-} finally {
-    Remove-Item Env:OPENROUTER_API_KEY -ErrorAction SilentlyContinue
-    $secret.Dispose()
-}
+docker compose ls
+docker compose -p tp_ivt_team6_2026 up -d --build --wait exam-ai-backend
 ```
 
-Команда работает в переднем плане. Дождитесь healthy; используйте второе окно терминала для API-проверок. После остановки окружение этого процесса очищается. Ключ всё равно доступен обслуживающему Docker администратору в конфигурации работающего контейнера — не публикуйте docker inspect и docker compose config. Остановка без удаления данных: docker compose -p ml-acceptance down. Не используйте down -v для пользовательских БД.
+Если проект использует override или явный env-файл, передайте те же `-f` и `--env-file`, что при его обычном запуске. После healthy запустите API-проверки. Ключ остаётся в конфигурации работающего контейнера, поэтому не публикуйте `docker inspect` и вывод `docker compose config`. Для остановки без удаления данных используйте `docker compose -p tp_ivt_team6_2026 stop` с теми же файлами проекта.
 
 ## Быстрый автоматизированный сценарий API
 
@@ -97,7 +92,7 @@ node tests/checks/generation-check.mjs --base-url http://localhost:8080 --expect
 
 ## Ручная проверка разных настроек
 
-1. Локально откройте http://localhost:8080/swagger-ui.html. На общем сервере используйте Postman или другой HTTP-клиент: текущий nginx публикует /api, но не Swagger. Зарегистрируйтесь POST /api/auth/register либо войдите POST /api/auth/login. В заголовке Authorization используйте Bearer JWT тестового пользователя; в Swagger локально — Authorize (Bearer), не provider key.
+1. Локально откройте http://localhost:8080/swagger-ui.html. На общем сервере откройте Swagger через nginx или используйте HTTP-клиент. Зарегистрируйтесь POST /api/auth/register либо войдите POST /api/auth/login. Для запросов к API используйте Bearer JWT тестового пользователя.
 2. GET /api/generation/parameters: проверьте доступность и defaults. Начальный справочник: 5/10, EASY/MEDIUM/HARD, три типа; defaults — 10, MEDIUM, SINGLE_CHOICE.
 3. POST /api/materials: multipart metadata с name и subjectName (часть с Content-Type application/json), файл в поле file. Сохраните material.id из ответа. Материал должен принадлежать вошедшему пользователю.
 4. POST /api/quizzes: в заголовке Idempotency-Key задайте новый UUID, в теле передайте пример ниже. Используется один questionType, не массив questionTypes.
