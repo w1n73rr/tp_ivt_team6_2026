@@ -1,0 +1,116 @@
+{
+  "environment": "Existing Compose tp_ivt_team6_2026, combined local candidate. No new containers/volumes/database.",
+  "scope": "Controlled synthetic quiz fixture seeded in existing PostgreSQL; attempts, completion, result, history and deletion through actual production HTTP API. This is not a real ML generation check. No credentials stored.",
+  "checks": [
+    {
+      "check": "legacy exact before upgrade",
+      "actual": 1,
+      "expected": 1,
+      "passed": true
+    },
+    {
+      "check": "new fractional score",
+      "actual": 2.5,
+      "expected": 2.5,
+      "passed": true
+    },
+    {
+      "check": "new percent",
+      "actual": 50.0,
+      "expected": 50.0,
+      "passed": true
+    },
+    {
+      "check": "full correct count",
+      "actual": 1,
+      "expected": 1,
+      "passed": true
+    },
+    {
+      "check": "partial counts as incorrect",
+      "actual": 3,
+      "expected": 3,
+      "passed": true
+    },
+    {
+      "check": "skipped count",
+      "actual": 1,
+      "expected": 1,
+      "passed": true
+    },
+    {
+      "check": "result status",
+      "actual": 200,
+      "expected": 200,
+      "passed": true
+    },
+    {
+      "check": "item 1 fraction",
+      "actual": 0.5,
+      "expected": 0.5,
+      "passed": true
+    },
+    {
+      "check": "item 2 fraction",
+      "actual": 0.6666666666666666,
+      "expected": 0.6666666666666666,
+      "passed": true
+    },
+    {
+      "check": "item 3 fraction",
+      "actual": 0.3333333333333333,
+      "expected": 0.3333333333333333,
+      "passed": true
+    },
+    {
+      "check": "item 4 fraction",
+      "actual": 1.0,
+      "expected": 1,
+      "passed": true
+    },
+    {
+      "check": "item 5 fraction",
+      "actual": 0.0,
+      "expected": 0,
+      "passed": true
+    },
+    {
+      "check": "legacy saved score unchanged",
+      "actual": 1.0,
+      "expected": 1,
+      "passed": true
+    },
+    {
+      "check": "legacy item remains exact",
+      "actual": 0.0,
+      "expected": 0,
+      "passed": true
+    },
+    {
+      "check": "history fractional score",
+      "actual": 2.5,
+      "expected": 2.5,
+      "passed": true
+    },
+    {
+      "check": "delete synthetic source quiz",
+      "actual": 204,
+      "expected": 204,
+      "passed": true
+    },
+    {
+      "check": "snapshot survives deletion",
+      "actual": 200,
+      "expected": 200,
+      "passed": true
+    },
+    {
+      "check": "snapshot fractional score preserved",
+      "actual": 2.5,
+      "expected": 2.5,
+      "passed": true
+    }
+  ],
+  "candidateCommit": "d7b8d72e7ad01666c5c3def30aa200de2f7a48ff",
+  "backendJarSha256": "c91ee7e28037bc808356d8cbb6073d8fa6e973c63c47511e706cbe2ddedc3955"
+}
