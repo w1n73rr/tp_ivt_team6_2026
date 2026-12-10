@@ -27,9 +27,9 @@ class AttemptResultIntegrationTest extends AttemptIntegrationTest {
         var response=call(token,"GET",base+"/result",null,200);
         var result=json.readTree(response.body());
         assertTrue(response.headers().firstValue("Cache-Control").orElse("").contains("no-store"));
-        assertEquals(3,result.path("totalQuestions").asInt());assertEquals(1,result.path("score").asInt());
+        assertEquals(3,result.path("totalQuestions").asInt());assertEquals(1.5,result.path("score").asDouble());
         assertEquals(1,result.path("correctCount").asInt());assertEquals(1,result.path("incorrectCount").asInt());
-        assertEquals(1,result.path("skippedCount").asInt());assertEquals(33.33,result.path("scorePercent").asDouble());
+        assertEquals(1,result.path("skippedCount").asInt());assertEquals(50.0,result.path("scorePercent").asDouble());
         assertTrue(result.path("durationSeconds").asLong()>=0);assertTrue(result.has("completedAt"));
         var items=result.path("items");assertEquals(3,items.size());
         assertEquals(List.of("CORRECT","INCORRECT","SKIPPED"),List.of(items.get(0).path("outcome").asText(),items.get(1).path("outcome").asText(),items.get(2).path("outcome").asText()));

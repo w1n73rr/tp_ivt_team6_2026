@@ -110,7 +110,7 @@ class AttemptServiceTest {
         var a=fixture("single_choice","COMPLETED");
         ((tools.jackson.databind.node.ObjectNode)a.answers()).set(q.toString(),json.valueToTree(new SavedAnswer(q,Set.of(y),OffsetDateTime.now())));
         var stored=new AttemptCompletion().attemptId(id).quiz(new QuizSummary()).totalQuestions(1)
-                .correctCount(0).incorrectCount(1).skippedCount(0).score(0).scorePercent(0.0)
+                .correctCount(0).incorrectCount(1).skippedCount(0).score(0.0).scorePercent(0.0)
                 .durationSeconds(42L).completedAt(OffsetDateTime.now());
         when(repo.completion(id,owner)).thenReturn(stored);
         var result=service.result(id,owner);
@@ -142,5 +142,23 @@ class AttemptServiceTest {
                 ()->service.save(id,owner,q,new SaveAnswerRequest(Set.of(secondOption)))).getStatusCode().value());
         verify(repo,never()).answers(any(),any(),any());
         assertEquals(saved,json.treeToValue(a.answers().get(q.toString()),SavedAnswer.class));
+    }
+    @Test void resultUsesOriginalPolicyForPartialComparisonWithoutRewritingStoredResult() {
+        for(boolean partial:List.of(false,true)) {
+            var a=fixture("multiple_choice","COMPLETED");
+            ((tools.jackson.databind.node.ArrayNode)a.questions().get(0).get("correctOptionIds")).add(y.toString());
+            var answers=(tools.jackson.databind.node.ObjectNode)a.answers();
+            if(partial) answers.put(AttemptScorer.POLICY_FIELD,AttemptScorer.PARTIAL_POLICY);
+            answers.set(q.toString(),json.valueToTree(new SavedAnswer(q,Set.of(x),OffsetDateTime.now())));
+            var saved=new AttemptCompletion().attemptId(id).quiz(new QuizSummary()).totalQuestions(1)
+                    .correctCount(0).incorrectCount(1).skippedCount(0).score(partial?0.5:0.0).scorePercent(partial?50.0:0.0)
+                    .durationSeconds(12L).completedAt(OffsetDateTime.now());
+            when(repo.completion(id,owner)).thenReturn(saved);
+            var response=service.result(id,owner);
+            assertEquals(saved.getScore(),response.getScore());
+            assertEquals(saved.getScore(),response.getItems().getFirst().getScore());
+            assertEquals(QuestionResult.OutcomeEnum.INCORRECT,response.getItems().getFirst().getOutcome());
+            verify(repo,never()).complete(any(),any(),any());
+        }
     }
 }

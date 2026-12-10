@@ -59,7 +59,7 @@ public class AttemptService {
                 return new StartOutcome(detail(active.get(),false),false);
             }
             var a=new Attempt(UUID.randomUUID(),owner,quizId,json.valueToTree(quiz.summary()),
-                    quiz.result().get("questions"),json.createObjectNode(),"IN_PROGRESS",OffsetDateTime.now(ZoneOffset.UTC).truncatedTo(java.time.temporal.ChronoUnit.MICROS));
+                    quiz.result().get("questions"),json.createObjectNode().put(AttemptScorer.POLICY_FIELD,AttemptScorer.PARTIAL_POLICY),"IN_PROGRESS",OffsetDateTime.now(ZoneOffset.UTC).truncatedTo(java.time.temporal.ChronoUnit.MICROS));
             attempts.create(a,normalizedKey);
             attempts.bindStartKey(owner,normalizedKey,a.id());
             return new StartOutcome(detail(a,false),true);
@@ -87,7 +87,8 @@ public class AttemptService {
                         selected.equals(correct)?QuestionResult.OutcomeEnum.CORRECT:QuestionResult.OutcomeEnum.INCORRECT;
                 items.add(new QuestionResult().question(publicQuestion(q,items.size()+1))
                         .selectedOptionIds(selected).correctOptionIds(correct).outcome(outcome)
-                        .score(outcome==QuestionResult.OutcomeEnum.CORRECT?1:0));
+                        .score(AttemptScorer.questionPoints(q,a.answers().path(q.path("id").asText()).path("selectedOptionIds"),
+                                AttemptScorer.partialPolicy(a.answers())).doubleValue()));
             }
             return result.items(items);
         });
@@ -101,7 +102,7 @@ public class AttemptService {
             var now=OffsetDateTime.now(ZoneOffset.UTC).truncatedTo(java.time.temporal.ChronoUnit.MICROS);
             var result=new AttemptCompletion().attemptId(id).quiz(json.treeToValue(a.quiz(),QuizSummary.class))
                     .totalQuestions(score.total()).correctCount(score.correct()).incorrectCount(score.incorrect())
-                    .skippedCount(score.skipped()).score(score.correct()).scorePercent(score.percent())
+                    .skippedCount(score.skipped()).score(score.points()).scorePercent(score.percent())
                     .durationSeconds(Math.max(0,java.time.Duration.between(a.startedAt(),now).getSeconds())).completedAt(now);
             attempts.complete(id,owner,result);
             return result;

@@ -62,7 +62,7 @@ class AttemptStartServiceTest {
         String publicJson=json.writeValueAsString(detail);
         assertFalse(publicJson.contains("correctOptionIds"));assertFalse(publicJson.contains("Private explanation"));
         assertFalse(publicJson.contains("\"correct\""));assertFalse(publicJson.contains("\"score\""));
-        verify(attempts).create(argThat(a -> a.owner().equals(owner) && a.quizId().equals(quiz) && a.answers().isEmpty()),eq(key));
+        verify(attempts).create(argThat(a -> a.owner().equals(owner) && a.quizId().equals(quiz) && AttemptScorer.partialPolicy(a.answers())),eq(key));
         verify(attempts).bindStartKey(owner,key,detail.getAttempt().getId());
     }
     @Test void newKeyResumesActiveAndRestoresSelectionAndPosition() {
