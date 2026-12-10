@@ -938,8 +938,11 @@ paths:
       description: |
         Идемпотентно: повторный вызов возвращает тот же результат, статистика
         учитывается один раз. Пропуски считаются отдельно: correctCount + incorrectCount + skippedCount = totalQuestions.
-        MULTIPLE_CHOICE верен только при полном совпадении множества выбранных
-        вариантов с ключом; частичные баллы не начисляются. Все вопросы имеют вес 1.
+        Для новых попыток MULTIPLE_CHOICE получает C/K за выбранную часть правильных вариантов,
+        если не выбран ни один неверный; любой лишний неверный даёт 0. Полный балл входит в
+        correctCount, частичный — в incorrectCount. Все вопросы имеют вес 1.
+        Политика закрепляется при старте: старые попытки без версии сохраняют точное совпадение 0/1;
+        завершённые результаты и их разбор задним числом не пересчитываются.
         ABANDONED завершать нельзя (409 ATTEMPT_CLOSED).
       parameters:
         - { $ref: '#/components/parameters/AttemptId' }
@@ -1550,7 +1553,7 @@ components:
         id: { type: string, format: uuid }
         quiz: { $ref: '#/components/schemas/QuizSummary' }
         completedAt: { type: string, format: date-time }
-        score: { type: integer, minimum: 0, description: Число правильных ответов }
+        score: { type: number, format: double, minimum: 0, description: Сумма баллов сохранённой попытки; допускает дробные значения }
         scorePercent: { type: number, format: double, minimum: 0, maximum: 100 }
         quizAvailable: { type: boolean, description: 'false — исходный тест недоступен для повтора; сохранённый результат доступен по ID попытки' }
     AttemptPage:
@@ -1583,11 +1586,11 @@ components:
         attemptId: { type: string, format: uuid }
         quiz: { $ref: '#/components/schemas/QuizSummary' }
         totalQuestions: { type: integer, minimum: 1 }
-        score: { type: integer, minimum: 0, description: Число баллов; равно correctCount }
+        score: { type: number, format: double, minimum: 0, description: Сумма неокруглённых баллов вопросов по политике попытки }
         correctCount: { type: integer, minimum: 0 }
         incorrectCount: { type: integer, minimum: 0, description: 'Без пропущенных; correctCount + incorrectCount + skippedCount = totalQuestions' }
         skippedCount: { type: integer, minimum: 0 }
-        scorePercent: { type: number, format: double, minimum: 0, maximum: 100, description: '100 * correctCount / totalQuestions; округление до двух знаков' }
+        scorePercent: { type: number, format: double, minimum: 0, maximum: 100, description: '100 * score / totalQuestions; новые попытки — до одного знака, старые сохраняют прежний результат' }
         durationSeconds: { type: integer, format: int64, minimum: 0, description: 'От startedAt до completedAt по часам сервера' }
         completedAt: { type: string, format: date-time }
     AttemptResult:
@@ -1598,11 +1601,11 @@ components:
         attemptId: { type: string, format: uuid }
         quiz: { $ref: '#/components/schemas/QuizSummary' }
         totalQuestions: { type: integer, minimum: 1 }
-        score: { type: integer, minimum: 0, description: Число баллов; равно correctCount }
+        score: { type: number, format: double, minimum: 0, description: Сумма неокруглённых баллов вопросов по политике попытки }
         correctCount: { type: integer, minimum: 0 }
         incorrectCount: { type: integer, minimum: 0, description: 'Без пропущенных; correctCount + incorrectCount + skippedCount = totalQuestions' }
         skippedCount: { type: integer, minimum: 0 }
-        scorePercent: { type: number, format: double, minimum: 0, maximum: 100, description: '100 * correctCount / totalQuestions; округление до двух знаков' }
+        scorePercent: { type: number, format: double, minimum: 0, maximum: 100, description: '100 * score / totalQuestions; новые попытки — до одного знака, старые сохраняют прежний результат' }
         durationSeconds: { type: integer, format: int64, minimum: 0, description: 'От startedAt до completedAt по часам сервера' }
         completedAt: { type: string, format: date-time }
     QuestionResult:
@@ -1613,7 +1616,7 @@ components:
         selectedOptionIds: { type: array, uniqueItems: true, items: { type: string, format: uuid } }
         correctOptionIds: { type: array, minItems: 1, uniqueItems: true, items: { type: string, format: uuid } }
         outcome: { type: string, enum: [CORRECT, INCORRECT, SKIPPED] }
-        score: { type: integer, minimum: 0, maximum: 1 }
+        score: { type: number, format: double, minimum: 0, maximum: 1, description: Балл вопроса; дробная доля для новых Multiple-choice без лишних неверных вариантов }
     AiTextResponse:
       type: object
       required: [text]

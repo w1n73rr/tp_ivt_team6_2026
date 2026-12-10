@@ -73,8 +73,8 @@ public class AttemptRepository {
                 owner,key,attemptId);
     }
     public void create(Attempt a, String key) {
-        jdbc.update("INSERT INTO attempts(id,user_id,quiz_id,idempotency_key,quiz_json,questions_json,started_at) VALUES (?,?,?,?,?,?,?)",
-                a.id(), a.owner(), a.quizId(), key, a.quiz().toString(), a.questions().toString(), a.startedAt());
+        jdbc.update("INSERT INTO attempts(id,user_id,quiz_id,idempotency_key,quiz_json,questions_json,answers_json,started_at) VALUES (?,?,?,?,?,?,?,?)",
+                a.id(), a.owner(), a.quizId(), key, a.quiz().toString(), a.questions().toString(), a.answers().toString(), a.startedAt());
     }
     public void answers(UUID id, UUID owner, JsonNode answers) {
         jdbc.update("UPDATE attempts SET answers_json=? WHERE id=? AND user_id=?", answers.toString(), id, owner);
