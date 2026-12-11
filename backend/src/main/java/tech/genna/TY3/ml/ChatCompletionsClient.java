@@ -53,6 +53,11 @@ class ChatCompletionsClient implements ModelClient {
         payload.put("response_format", Map.of("type", "json_object"));
         payload.put("messages", List.of(Map.of("role", "system", "content", system),
                 Map.of("role", "user", "content", user)));
+        // DeepSeek's native Chat Completions switch. Do not send provider-specific
+        // fields to unrelated Cloud.ru models or to OpenRouter.
+        if (cloudru && model.startsWith("deepseek-ai/DeepSeek-V4")) {
+            payload.put("thinking", Map.of("type", "disabled"));
+        }
         if (!cloudru) {
             payload.put("provider", Map.of("require_parameters", true));
             payload.put("reasoning", Map.of("enabled", reasoning));
