@@ -24,8 +24,8 @@ services:
       - /data
   backend:
     build:
-      context: ../..
-      dockerfile: api-tests/attempt-result/Dockerfile
+      context: ../../..
+      dockerfile: tests/api/attempt-result/Dockerfile
     network_mode: service:db
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/generation_ui_controlled

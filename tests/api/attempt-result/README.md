@@ -1,10 +1,12 @@
 # API получения результата и ответов
 
-`AttemptResultApiTest` находится в `api-tests`, написан на Java/JUnit 5 и обращается к HTTP API через Rest Assured. Три независимых сценария проверяют SINGLE_CHOICE (5), TRUE_FALSE (10), MULTIPLE_CHOICE (5). Каждый регистрирует двух синтетических пользователей, загружает лекцию, создаёт тест, сохраняет ответы и завершает попытку через API.
+`AttemptResultApiTest` находится в `tests/api`, написан на Java/JUnit 5 и обращается к HTTP API через Rest Assured. Три независимых сценария проверяют SINGLE_CHOICE (5), TRUE_FALSE (10), MULTIPLE_CHOICE (5). Каждый регистрирует двух синтетических пользователей, загружает лекцию, создаёт тест, сохраняет ответы и завершает попытку через API.
 
 Реальные компоненты — backend проверяемой ветки, PostgreSQL, SeaweedFS, сохранение попыток и расчёт результата. Внешняя модель заменена существующим `GenerationUiTestServer`: ответы воспроизводимы, OpenRouter и Cloud.ru не вызываются. Контрольный ответ определяется фиксированной тестовой моделью, а не ответом публичного API. Другие тесты с переключением режима ML одновременно на этом стенде не запускайте.
 
 ## Подготовка один раз
+
+Перед запуском проверьте `docker compose ls`. Конфигурация ниже описывает отдельное одноразовое окружение HTTP-тестов. Если проект уже работает, используйте его исходные файлы и имя; новый Compose-проект, контейнеры или тома создавайте только по явной договорённости с владельцем. Не подставляйте рабочую БД в эти тесты.
 
 Нужны работающий Docker Desktop с Linux-контейнерами, Docker Compose и JDK 17+ для запуска Java-тестов на Windows. Выполняйте из корня репозитория. Создайте отдельный `.env.result-api.local`, если его ещё нет, и заполните POSTGRES_PASSWORD, JWT_SECRET, S3_ACCESS_KEY, S3_SECRET_KEY независимыми случайными значениями по корневому README. Подойдёт копия `.env.example`. Внешние ключи модели оставьте пустыми. Этот файл игнорируется Git. Используются существующие переменные окружения, новые секреты в примеры не добавляются.
 
@@ -16,7 +18,7 @@ notepad .env.result-api.local
 Команду копирования выполняйте только при отсутствии файла. База стенда изолирована и хранится в tmpfs. Старые пользовательские БД не подключаются. Порт 18085 должен быть свободен. Пример инициализации и запуска:
 
 ```powershell
-docker compose --env-file .env.result-api.local -f api-tests/attempt-result/compose.yml up -d --build --wait
+docker compose --env-file .env.result-api.local -f tests/api/attempt-result/compose.yml up -d --build --wait
 ```
 
 Первая подготовка скачивает Java/Gradle и зависимости, компилирует backend и может занять несколько минут. Оставьте стенд запущенным для повторных прогонов. Зависимости Gradle сохраняются в отдельном томе. После изменения кода backend повторите подготовку со сборкой. Для запуска ранее собранного стенда используйте ту же команду без `--build`.
@@ -28,13 +30,13 @@ Set-Location "$env:USERPROFILE\Projects\tp_ivt_team6_2026"
 $env:API_BASE_URL = 'http://localhost:18085'
 $env:API_TEST_DISPOSABLE = 'true'
 $env:API_TEST_VERSION = (git rev-parse HEAD)
-.\tests\ui\gradlew.bat -p .\api-tests test -PattemptResult
-Invoke-Item .\api-tests\build\reports\tests\test\index.html
+.\tests\ui\gradlew.bat -p .\tests\api test -PattemptResult
+Invoke-Item .\tests\api\build\reports\tests\test\index.html
 ```
 
-В новом окне PowerShell при необходимости задайте JAVA_HOME на установленный JDK. Папка `tests/ui` в команде содержит общий Gradle wrapper; запускаемый модуль — `api-tests`. В IDE импортируйте Gradle-модуль `api-tests`, укажите те же три переменные и запускайте класс `AttemptResultApiTest` кнопкой рядом с классом. Тег выбран автоматически при прямом запуске JUnit из IDE. Для Gradle запуска укажите `-PattemptResult`.
+В новом окне PowerShell при необходимости задайте JAVA_HOME на установленный JDK. Папка `tests/ui` в команде содержит общий Gradle wrapper; запускаемый модуль — `tests/api`. В IDE импортируйте Gradle-модуль `tests/api`, укажите те же три переменные и запускайте класс `AttemptResultApiTest` кнопкой рядом с классом. Тег выбран автоматически при прямом запуске JUnit из IDE. Для Gradle запуска укажите `-PattemptResult`.
 
-HTML содержит результаты утверждений. `api-tests/build/reports/attempt-result-http.json` содержит версию, окружение, ожидаемые/фактические HTTP-коды каждого сценария. Авторизация и пароли в отчёт не записываются. Повторный прогон заменяет отчёты предыдущего. Регистрации и материалы остаются в отдельной временной БД до остановки.
+HTML содержит результаты утверждений. `tests/api/build/reports/attempt-result-http.json` содержит версию, окружение, ожидаемые/фактические HTTP-коды каждого сценария. Авторизация и пароли в отчёт не записываются. Повторный прогон заменяет отчёты предыдущего. Регистрации и материалы остаются в отдельной временной БД до остановки.
 
 ## Покрытие
 
@@ -52,7 +54,7 @@ OpenAPI версии dev 7c19309 задаёт целочисленный score �
 ## Остановка
 
 ```powershell
-docker compose --env-file .env.result-api.local -f api-tests/attempt-result/compose.yml down
+docker compose --env-file .env.result-api.local -f tests/api/attempt-result/compose.yml down
 ```
 
 Временные данные этой проверки исчезнут. Обычный проект и его тома используют другие имена.

@@ -1,4 +1,17 @@
-# API материалов — tpivt6_26-41
+# API-проверки
+
+Единый Gradle-модуль `tests/api`. Наборы: [материалы](#api-материалов), [CRUD тестов](quiz-crud/README.md), [генерация](generation/README.md), [результат попытки](attempt-result/README.md), [прохождение](attempt-passing/README.md). Общие команды запускаются из корня репозитория через wrapper `tests/ui/gradlew`. Для HTTP-проверок используйте разрешённое одноразовое окружение, не рабочую БД.
+
+| Набор | Параметр Gradle |
+|---|---|
+| Материалы | без параметра |
+| CRUD тестов | `-PquizCrud` |
+| Управляемая генерация | `-PgenerationApi` |
+| Платная генерация (только явно) | `-PgenerationApiLive` |
+| Результат попытки | `-PattemptResult` |
+| Прохождение | `-PattemptPassing` |
+
+## API материалов
 
 JUnit 5 + REST Assured, реальные HTTP-запросы, без UI и моков. Самостоятельный
 модуль повторяет организацию UI-тестов, но не наследует backend `BaseTest`,

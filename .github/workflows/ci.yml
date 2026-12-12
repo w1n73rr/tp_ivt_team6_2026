@@ -64,6 +64,8 @@ jobs:
           node-version: '24'
       - name: Проверка правил выбора этапов
         run: node --test .github/scripts/changes.test.mjs .github/scripts/security-audit.test.mjs tests/checks/generation-check.test.mjs
+      - name: Безопасное создание локального окружения
+        run: python3 -m unittest discover -s tests/checks -p test_init_local_env.py
       - name: Выбор проверок по изменённым файлам
         id: select
         env:

@@ -1,6 +1,6 @@
 # Контрольный набор качества ML
 
-Протокол и выводы находятся в [backend/ML-QUALITY-CONTROL.md](../../../backend/ML-QUALITY-CONTROL.md).
+Протокол и выводы находятся в [docs/backend/ML-QUALITY-CONTROL.md](../../../docs/backend/ML-QUALITY-CONTROL.md).
 Параметры, хеши и происхождение текстов записаны в manifest.json.
 
 - sre.txt — полный извлечённый текст 38 страниц лекции «ЛК2. SRE практики.pdf».
@@ -19,7 +19,7 @@
 
 ## Повторить один сценарий через backend
 
-Поднимите backend по README и backend/CLOUDRU.md, задайте provider key только
+Поднимите backend по README и docs/backend/CLOUDRU.md, задайте provider key только
 в серверном окружении, ML_PROVIDER=cloudru и CLOUDRU_MAX_OUTPUT_TOKENS=8000.
 Нужен Node.js 24+. Команда создаёт отдельные тестовые учётные записи и сохраняет
 материал/задачу/тест на указанном стенде. Пользовательские данные не очищаются.

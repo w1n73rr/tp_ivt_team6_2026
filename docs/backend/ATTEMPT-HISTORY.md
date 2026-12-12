@@ -9,7 +9,7 @@ CurrentUser, обработка ошибок и снимки результат�
 
 ## Контракт для FE и QA
 
-Источник истины: [backend-api.yaml](backend-api.yaml), операция `listAttempts`.
+Источник истины: [backend-api.yaml](../../backend/backend-api.yaml), операция `listAttempts`.
 Authorization: Bearer JWT, Cache-Control: no-store. Владелец берётся на сервере.
 Параметры: page (0 по умолчанию), size (20 по умолчанию, 1–100).
 Неизвестные параметры, включая userId и status, игнорируются и не меняют выборку.

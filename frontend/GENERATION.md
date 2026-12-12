@@ -32,4 +32,4 @@ Backend принимает только точное количество воп
 `npm --prefix frontend run build`. Браузерные сценарии: [tests/ui](../tests/ui/README.md).
 Управляемые тесты проверяют реакцию интерфейса на успешные/неуспешные исходы;
 настоящий вызов модели отдельно проверяется через API перед релизом.
-Контракт и ограничения: [backend/GENERATION.md](../backend/GENERATION.md).
+Контракт и ограничения: [docs/backend/GENERATION.md](../docs/backend/GENERATION.md).
