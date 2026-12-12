@@ -359,9 +359,9 @@ Backend ограничивает файл 10 MiB, PDF — 10 страницам�
 | prompt.txt / review-prompt.txt | Правила генерации и проверки |
 | result-v2.schema.json | Формальная схема контракта |
 | tests/fixtures/ml-control | Зафиксированные материалы, хеши и результаты |
-| backend/ML-QUALITY-CONTROL.md | Протокол оценки, причины сбоев и следующий эксперимент |
-| backend/GENERATION.md | API, очередь, WebSocket и сохранение |
-| backend/CLOUDRU.md | Подключение Cloud.ru и отдельные ручные тесты |
+| docs/backend/ML-QUALITY-CONTROL.md | Протокол оценки, причины сбоев и следующий эксперимент |
+| docs/backend/GENERATION.md | API, очередь, WebSocket и сохранение |
+| docs/backend/CLOUDRU.md | Подключение Cloud.ru и отдельные ручные тесты |
 
 Для unit-тестов адаптеров и выбора провайдера из корня:
 
@@ -372,4 +372,4 @@ node --test tests/checks/generation-check.test.mjs
 
 На Windows используйте gradlew.bat. Полный набор backend-тестов требует отдельной тестовой PostgreSQL по README и выполняется в CI. Реальный внешний вызов запускается явно и расходует баланс. Перед приёмкой нужны PR в dev, человеческое ревью, зелёный CI нужной ревизии и повторение инструкции другим участником.
 
-[Контрольный набор и команды повторения](../tests/fixtures/ml-control/README.md) · [Протокол качества](ML-QUALITY-CONTROL.md) · [API backend](GENERATION.md)
+[Контрольный набор и команды повторения](../../tests/fixtures/ml-control/README.md) · [Протокол качества](ML-QUALITY-CONTROL.md) · [API backend](GENERATION.md)

@@ -1,8 +1,10 @@
 # API прохождения теста
 
-Класс `AttemptPassingApiTest` расположен в `api-tests/src/test/java/tech/genna/TY3/tests/api/`. Он обращается к реальным HTTP endpoint backend. `AttemptPassingAssertionsTest` содержит unit-проверки тестовых утверждений.
+Класс `AttemptPassingApiTest` расположен в `tests/api/src/test/java/tech/genna/TY3/tests/api/`. Он обращается к реальным HTTP endpoint backend. `AttemptPassingAssertionsTest` содержит unit-проверки тестовых утверждений.
 
 ## Окружение и первая подготовка
+
+Сначала `docker compose ls`: новый одноразовый стенд по командам ниже создаётся только по явной договорённости с владельцем. Не заменяйте им работающий проект и не подключайте тесты к рабочей БД.
 
 Используется существующий изолированный стенд из `../attempt-result/README.md`: backend, PostgreSQL, SeaweedFS и управляемая модель `GenerationUiTestServer`. Перед каждым независимым сценарием регистрируются синтетические пользователи и создаётся сохранённый тест. Известные ключи определяются серверной тестовой моделью. Во время прохождения используются существующие вопросы и endpoint попыток. Внешние OpenRouter/Cloud.ru не вызываются.
 
@@ -12,7 +14,7 @@
 
 ```powershell
 Set-Location "$env:USERPROFILE\Projects\tp_ivt_team6_2026"
-docker compose --env-file .env.result-api.local -f api-tests/attempt-result/compose.yml up -d --build --wait
+docker compose --env-file .env.result-api.local -f tests/api/attempt-result/compose.yml up -d --build --wait
 ```
 
 Первая подготовка включает скачивание зависимостей и сборку backend. Стенд использует собственный Compose-проект attempt-result-api и временную БД generation_ui_controlled, без подключения старой пользовательской БД. Адрес API — http://localhost:18085. Не запускайте одновременно проверки, переключающие режим управляемой модели. Временные данные остаются в БД до остановки стенда.
@@ -27,13 +29,13 @@ $env:JAVA_HOME = 'C:\Program Files\Java\jdk-17'
 $env:API_BASE_URL = 'http://localhost:18085'
 $env:API_TEST_DISPOSABLE = 'true'
 $env:API_TEST_VERSION = (git rev-parse HEAD)
-.\tests\ui\gradlew.bat -p .\api-tests test -PattemptPassing
-Invoke-Item .\api-tests\build\reports\tests\test\index.html
+.\tests\ui\gradlew.bat -p .\tests\api test -PattemptPassing
+Invoke-Item .\tests\api\build\reports\tests\test\index.html
 ```
 
-Укажите свой путь к JDK, если он отличается. API_TEST_VERSION должен соответствовать исходникам запущенного backend. Папка `tests/ui` содержит общий Gradle wrapper; Java-модуль этого набора — `api-tests`.
+Укажите свой путь к JDK, если он отличается. API_TEST_VERSION должен соответствовать исходникам запущенного backend. Папка `tests/ui` содержит общий Gradle wrapper; Java-модуль этого набора — `tests/api`.
 
-Для запуска кнопкой импортируйте Gradle-модуль `api-tests` в IDE. В конфигурации JUnit класса `AttemptPassingApiTest` задайте API_BASE_URL, API_TEST_DISPOSABLE и API_TEST_VERSION как в примере. Запускайте класс или отдельный метод кнопкой рядом с ним. Для unit-класса `AttemptPassingAssertionsTest` backend и переменные окружения не нужны. При Gradle-запуске укажите `-PattemptPassing`.
+Для запуска кнопкой импортируйте Gradle-модуль `tests/api` в IDE. В конфигурации JUnit класса `AttemptPassingApiTest` задайте API_BASE_URL, API_TEST_DISPOSABLE и API_TEST_VERSION как в примере. Запускайте класс или отдельный метод кнопкой рядом с ним. Для unit-класса `AttemptPassingAssertionsTest` backend и переменные окружения не нужны. При Gradle-запуске укажите `-PattemptPassing`.
 
 Предыдущий набор `AttemptResultApiTest` запускается как раньше с `-PattemptResult`. Подготовка данных используется совместно через методы с пакетной видимостью, логика этих методов не изменена.
 
@@ -73,8 +75,8 @@ Invoke-Item .\api-tests\build\reports\tests\test\index.html
 
 ## Отчёты и завершение задачи
 
-- HTML — `api-tests/build/reports/tests/test/index.html`.
-- Обезличенный HTTP-журнал — `api-tests/build/reports/attempt-passing-http.json`. Он содержит версию, названия сценариев, пути и ожидаемые/фактические статусы, без тел ответов, токенов и паролей.
+- HTML — `tests/api/build/reports/tests/test/index.html`.
+- Обезличенный HTTP-журнал — `tests/api/build/reports/attempt-passing-http.json`. Он содержит версию, названия сценариев, пути и ожидаемые/фактические статусы, без тел ответов, токенов и паролей.
 - Сохранённый локальный отчёт — `REPORT.md`, журнал — `reports/local-http.json`.
 
 Каждый прогон заменяет текущие build-отчёты. В журнале подготовительные запросы отделены порядком от запросов прохождения. Новых переменных окружения и внешних ключей нет. Для будущего CI запускается та же Gradle-команда после подготовки стенда, ненулевой код означает сбой проверки.
@@ -84,7 +86,7 @@ Invoke-Item .\api-tests\build\reports\tests\test\index.html
 После проверок остановите только этот стенд:
 
 ```powershell
-docker compose --env-file .env.result-api.local -f api-tests/attempt-result/compose.yml down
+docker compose --env-file .env.result-api.local -f tests/api/attempt-result/compose.yml down
 ```
 
 Его временная БД исчезнет. Для показа преподавателю оставьте стенд запущенным и выполняйте только Gradle-команду повторного прогона.

@@ -10,7 +10,7 @@
 
 ```powershell
 Set-Location "$env:USERPROFILE\Projects\tp_ivt_team6_2026"
-docker compose --env-file .env.result-api.local -f api-tests/attempt-result/compose.yml -f tests/ui/attempt-passing/compose.yml up -d --build --wait
+docker compose --env-file .env.result-api.local -f tests/api/attempt-result/compose.yml -f tests/ui/attempt-passing/compose.yml up -d --build --wait
 ```
 
 Здесь используются реальный frontend из текущего checkout, backend, PostgreSQL и SeaweedFS. Compose-проект attempt-result-api и БД generation_ui_controlled изолированы от основного приложения. БД временная, в tmpfs. Frontend доступен по http://localhost:13008, его nginx проксирует API к backend. Для воспроизводимой подготовки тестов сервер GenerationUiTestServer заменяет только внешнюю ML-модель. Логика прохождения, записи ответов и завершения — продуктовая. Этот прогон подтверждает связку FE/BE, интеграция с внешним ML в него не входит.
@@ -63,7 +63,7 @@ Selenium Manager подбирает ChromeDriver автоматически. У�
 ## Остановка и приёмка
 
 ```powershell
-docker compose --env-file .env.result-api.local -f api-tests/attempt-result/compose.yml -f tests/ui/attempt-passing/compose.yml down
+docker compose --env-file .env.result-api.local -f tests/api/attempt-result/compose.yml -f tests/ui/attempt-passing/compose.yml down
 ```
 
 Временные данные этого проекта исчезнут. Для показа преподавателю оставьте стенд работающим и выполняйте только команду повторного прогона.

@@ -2,8 +2,8 @@
 
 ## Версия и набор
 
-Контрольный набор и воспроизведение: [README](../tests/fixtures/ml-control/README.md),
-[manifest.json](../tests/fixtures/ml-control/manifest.json).
+Контрольный набор и воспроизведение: [README](../../tests/fixtures/ml-control/README.md),
+[manifest.json](../../tests/fixtures/ml-control/manifest.json).
 ML production-код 101fef7, база dev c009a53. Провайдер Cloud.ru, модель
  deepseek-ai/DeepSeek-V4-Flash, temperature 0.2, reasoning оставлен провайдеру,
 лимит выхода 8000, один вызов до 90 с, весь generate до 240 с.
@@ -91,8 +91,8 @@ Cloud.ru оставлен кандидатом для дальнейшего с�
 
 ## Подтверждения и ограничения
 
-[Безопасные отчёты и все вопросы](../tests/fixtures/ml-control/reports/2026-11-17/).
-[Машиночитаемая сводка](../tests/fixtures/ml-control/reports/2026-11-17/summary.json).
+[Безопасные отчёты и все вопросы](../../tests/fixtures/ml-control/reports/2026-11-17).
+[Машиночитаемая сводка](../../tests/fixtures/ml-control/reports/2026-11-17/summary.json).
 Фактический расход токенов и рублей в этих API-отчётах не записывался.
 18.11 владелец сообщил изменение баланса со 100 до 91,43 ₽ — 8,57 ₽
 за всю серию, включая подготовительные запросы. Разбивки по конфигурациям нет. Дополнительных повторов для получения

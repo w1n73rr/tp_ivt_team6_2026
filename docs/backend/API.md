@@ -1,6 +1,6 @@
 # Backend API MVP
 
-Источник контракта — [backend-api.yaml](backend-api.yaml), OpenAPI 3.0.3.
+Источник контракта — [backend-api.yaml](../../backend/backend-api.yaml), OpenAPI 3.0.3.
 Все маршруты имеют префикс `/api`. Авторизация — `Authorization: Bearer <JWT>`.
 Swagger UI: `/swagger-ui.html`; исходный YAML: `/backend-api.yaml`.
 
