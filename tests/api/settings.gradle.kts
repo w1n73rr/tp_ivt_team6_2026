@@ -1,1 +1,1 @@
-rootProject.name = "materials-api-tests"
+rootProject.name = "project-api-tests"

@@ -1,5 +1,7 @@
 # Локальный отчёт API результата — 19.11.2026
 
+> Исторический отчёт: команды и пути ниже относятся к исходному прогону. Текущий модуль перенесён в `tests/api`; актуальные команды — в [README](README.md).
+
 Проверенный backend — dev 7c19309f91561f2f127127d7348d92e34be1c051. Ветка тестов — feature/attempt-result-api, изменения пока без коммита. SHA256 класса AttemptResultApiTest.java — F051D9EDC6EC0ADF23391AEA2AA91451B6F040F752D4196993F8AFAF6D1BB274.
 
 Окружение — Windows 10, Docker Desktop (Linux), PostgreSQL 16.15, SeaweedFS 4.48, Java 25.0.5 в backend-контейнере, JDK 17 и Gradle 8.5 для API-тестов. Изолированный Compose-проект attempt-result-api, адрес http://localhost:18085, временная БД generation_ui_controlled. Модель управляемая, используется существующий GenerationUiTestServer из test classpath. Запросов к внешним ML-провайдерам нет. Продуктовые контроллеры, сервис попыток и сохранение данных реальные.

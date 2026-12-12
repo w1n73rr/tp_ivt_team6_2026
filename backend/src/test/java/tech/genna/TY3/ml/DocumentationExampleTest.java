@@ -23,7 +23,7 @@ class DocumentationExampleTest {
                 5, GenerationRequest.Difficulty.easy, GenerationRequest.QuestionType.single_choice);
         assertEquals(5, new QuizValidator().parse(resultJson, request).questions().size());
         var examples = Pattern.compile("```json\\s*(.*?)```", Pattern.DOTALL)
-                .matcher(Files.readString(Path.of("ML.md")));
+                .matcher(Files.readString(Path.of("..", "docs", "backend", "ML.md")));
         assertTrue(examples.find());
         assertEquals(input, Json.read(examples.group(1)));
         assertTrue(examples.find());

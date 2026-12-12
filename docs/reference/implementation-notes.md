@@ -14,7 +14,7 @@
 Повторы считаются отдельными завершёнными попытками; удаление теста не удаляет их.
 При ошибке загрузки доступен повтор. Новых миграций и настроек для статистики нет.
 Меню и цвета сохранены и доработаны. Переходы учитывают уменьшенное движение.
-Шаги проверки, снимки и ограничения приёмки: [отчёт №155](../../docs/artifacts/tpivt6_26-155/README.md).
+Шаги проверки, снимки и ограничения приёмки: [отчёт №155](../artifacts/tpivt6_26-155/README.md).
 Дополнительный браузерный сценарий: `./backend/gradlew -p tests/ui test --tests '*DashboardMvpUiTest' -Dui.headless=true`.
 Он использует существующий стенд `http://localhost:3000` и создаёт синтетический
 аккаунт. Для проверки другой ветки переиспользуйте Compose-проект
@@ -120,13 +120,13 @@ Docker изначально был недоступен, дальнейшая п
 ## История завершённых попыток
 
 `GET /api/attempts` возвращает только завершённые попытки владельца Bearer JWT.
-Формат, проверки и сценарий запуска: [backend/ATTEMPT-HISTORY.md](../../backend/ATTEMPT-HISTORY.md).
+Формат, проверки и сценарий запуска: [docs/backend/ATTEMPT-HISTORY.md](../backend/ATTEMPT-HISTORY.md).
 Новых переменных окружения нет; локальный запуск через Docker Compose описан ниже.
 
 Backend CRUD сохранённых тестов: `GET /api/quizzes`, `GET/PATCH/DELETE /api/quizzes/{id}`.
 Использует существующую генерацию и единый механизм записи результата.
-[Инструкция запуска и проверки CRUD](../../backend/QUIZZES.md),
-[отчёт AC/DoD](../../backend/QUIZZES-REPORT.md). Полная локальная проверка без внешнего LLM:
+[Инструкция запуска и проверки CRUD](../backend/QUIZZES.md),
+[отчёт AC/DoD](../backend/QUIZZES-REPORT.md). Полная локальная проверка без внешнего LLM:
 `.\backend\scripts\check-quiz-crud.ps1` (JDK 25 + Docker Desktop).
 
 
@@ -175,7 +175,7 @@ docker compose ps
 Для настоящей генерации выберите провайдера через `ML_PROVIDER`. Для Cloud.ru
 задайте `ML_PROVIDER=cloudru`, `CLOUDRU_API_KEY` и `CLOUDRU_MODEL`; для OpenRouter —
 `ML_PROVIDER=openrouter`, `OPENROUTER_API_KEY` и `OPENROUTER_MODEL`. Значение по умолчанию — openrouter.
-Ключ передаётся только backend. [ML/LLM: назначение, схема, запуск, промпт и JSON](../../backend/ML.md).
+Ключ передаётся только backend. [ML/LLM: назначение, схема, запуск, промпт и JSON](../backend/ML.md).
 Без ключа выбранного провайдера задача завершается `NOT_CONFIGURED`.
 Никогда не помещайте реальные секреты в Git, Dockerfile, frontend или отчёты.
 `config --quiet` проверяет конфигурацию без печати значений секретов.
@@ -227,7 +227,7 @@ npm --prefix frontend run build
 Backend требует JDK 25. Его интеграционным тестам нужен отдельный PostgreSQL:
 задайте `TEST_DATABASE_URL`, `TEST_DATABASE_USERNAME`, `TEST_DATABASE_PASSWORD`,
 затем выполните `./backend/gradlew -p backend test bootJar`. Рабочую БД не используйте.
-Подготовка и ограничения: [тестирование backend](../../backend/TESTING.md).
+Подготовка и ограничения: [тестирование backend](../backend/TESTING.md).
 Внешние наборы: [API](../../tests/api/README.md), [UI](../../tests/ui/README.md).
 Проверка задачи 79: [CRUD API сохранённых тестов](../../tests/api/quiz-crud/README.md).
 Проверка задачи 67: [API генерации тестов](../../tests/api/generation/README.md).
@@ -333,9 +333,9 @@ curl -fsS http://127.0.0.1/ >/dev/null
 
 ## Описание реализации
 
-- [API backend](../../backend/API.md), [материалы и S3](../../backend/MATERIALS.md).
-- [Генерация и сохранение](../../backend/GENERATION.md), [справочник параметров](../../backend/GENERATION-PARAMETERS.md).
-- [ML](../../backend/ML.md), [промпты](../../backend/ML-PROMPTS.md), [ограничения качества](../../backend/ML-QUALITY.md).
+- [API backend](../backend/API.md), [материалы и S3](../backend/MATERIALS.md).
+- [Генерация и сохранение](../backend/GENERATION.md), [справочник параметров](../backend/GENERATION-PARAMETERS.md).
+- [ML](../backend/ML.md), [промпты](../backend/ML-PROMPTS.md), [ограничения качества](../backend/ML-QUALITY.md).
 - [Frontend](../../frontend/README.md), [интеграция генерации](../../frontend/GENERATION.md).
 - [Сценарии генерации UI](../../tests/ui/generation/README.md).
 
@@ -354,13 +354,13 @@ curl -fsS http://127.0.0.1/ >/dev/null
 пока отключена, «Все тесты» открывает реальный список. Новых переменных окружения нет.
 Подробности и границы проверки — [frontend/CRUD-INTEGRATION.md](../../frontend/CRUD-INTEGRATION.md).
 
-Подключение Cloud.ru Foundation Models и проверка модели описаны в [backend/CLOUDRU.md](../../backend/CLOUDRU.md).
+Подключение Cloud.ru Foundation Models и проверка модели описаны в [docs/backend/CLOUDRU.md](../backend/CLOUDRU.md).
 Проверка DOCX / 10 вопросов с несколькими ответами, замеры лимита вывода и таймаута:
-[разбор №163](../../backend/ML-163.md), [материал и API-команда](../../tests/fixtures/ml-control/docx-output-limit/README.md).
+[разбор №163](../backend/ML-163.md), [материал и API-команда](../../tests/fixtures/ml-control/docx-output-limit/README.md).
 
-Контрольные материалы, результаты оценки ML и команды повторения описаны в [backend/ML-QUALITY-CONTROL.md](../../backend/ML-QUALITY-CONTROL.md).
+Контрольные материалы, результаты оценки ML и команды повторения описаны в [docs/backend/ML-QUALITY-CONTROL.md](../backend/ML-QUALITY-CONTROL.md).
 
-Проверки API результата и защиты ответов на Java описаны в [api-tests/attempt-result/README.md](../../api-tests/attempt-result/README.md).
+Проверки API результата и защиты ответов на Java описаны в [tests/api/attempt-result/README.md](../../tests/api/attempt-result/README.md).
 
 Для проверки экрана №102 после запуска Docker Compose возьмите идентификатор
 попытки из ответа на запуск выше и откройте `http://localhost:3000/attempts/<attemptId>`
@@ -390,7 +390,7 @@ curl -fsS http://127.0.0.1/ >/dev/null
 На странице /attempts/<attemptId>/result должны появиться итоговые
 показатели той же попытки. Обновите страницу и сравните результат.
 
-Java-проверки API прохождения теста, идемпотентности и разграничения доступа описаны в [api-tests/attempt-passing/README.md](../../api-tests/attempt-passing/README.md).
+Java-проверки API прохождения теста, идемпотентности и разграничения доступа описаны в [tests/api/attempt-passing/README.md](../../tests/api/attempt-passing/README.md).
 
 Java UI-автотесты прохождения (tpivt6_26-108), запуск на стенде и подготовка данных описаны в [tests/ui/attempt-passing/README.md](../../tests/ui/attempt-passing/README.md).
 
@@ -542,12 +542,12 @@ runtime и обработчиков аннотаций. Мажорная вер�
 
 После запуска можно уйти на любую приватную страницу. Общая оболочка показывает компактное уведомление справа снизу и переход к результату. Списка генераций и карточек ошибок в содержимом главной нет. Обновление и повторный вход восстанавливают состояние с backend, а не из локальных моков. Backend и frontend следует обновлять вместе: добавлен GET /api/generation-jobs. Новых переменных окружения и миграций БД нет.
 
-Запуск: используйте основной порядок начальной настройки и `docker compose up --build` выше; при существующем проекте переиспользуйте `-p tp_ivt_team6_2026`, его файлы конфигурации и тома. Синтетический сценарий, ошибки и безопасность: [инструкция и спецификация](../../docs/background-generation.md). Скрипт Figma: [пробный режим и применение](../../docs/figma/README.md).
+Запуск: используйте основной порядок начальной настройки и `docker compose up --build` выше; при существующем проекте переиспользуйте `-p tp_ivt_team6_2026`, его файлы конфигурации и тома. Синтетический сценарий, ошибки и безопасность: [инструкция и спецификация](../background-generation.md). Скрипт Figma: [пробный режим и применение](../figma/README.md).
 
 ### Потеря ответа при смене пароля (#193)
-При неизвестном исходе показывается отдельная публичная панель с кнопкой входа; локальная сессия и приватные данные очищаются, автоматического повтора PUT нет. Проверки и сценарий ретеста: [инструкция](../../docs/profile-password-outcome.md). Новых переменных окружения и изменений OpenAPI нет.
+При неизвестном исходе показывается отдельная публичная панель с кнопкой входа; локальная сессия и приватные данные очищаются, автоматического повтора PUT нет. Проверки и сценарий ретеста: [инструкция](../profile-password-outcome.md). Новых переменных окружения и изменений OpenAPI нет.
 
 
 ### Политика баллов результата
 
-Новые попытки Multiple-choice начисляют частичный балл C/K без выбранных неверных вариантов; любой лишний неверный даёт 0. Старые попытки сохраняют exact 0/1, завершённые результаты не пересчитываются. Формат API score —number; [совместимость и проверка](../../backend/SCORING.md).
+Новые попытки Multiple-choice начисляют частичный балл C/K без выбранных неверных вариантов; любой лишний неверный даёт 0. Старые попытки сохраняют exact 0/1, завершённые результаты не пересчитываются. Формат API score —number; [совместимость и проверка](../backend/SCORING.md).

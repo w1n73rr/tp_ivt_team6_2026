@@ -55,7 +55,7 @@ settingsEvaluated { settings ->
 | Изменение | PATCH 200, повторные GET списка и деталей подтверждают имя, остальные поля неизменны |
 | Удаление | DELETE 204 с пустым телом, повторный GET/DELETE 404, второй тест и материал сохранены |
 
-Файл `tests/api/build/reports/quiz-crud-http.json` содержит версию, режим ML, ожидаемый и фактический код HTTP каждого запроса и результаты проверок полей. Тела ответов, пароли и токены туда не записываются. К отчёту задачи приложите этот файл и укажите версию запущенного Backend, ОС и способ запуска. `API_TEST_ML_MODE` помечает режим в отчёте. Для запуска из IDE подключите Gradle-модуль `tests/api`, задайте те же переменные в Run Configuration и запустите `QuizCrudApiTest`. HTML-отчёт JUnit находится в `tests/api/build/reports/tests/test/index.html`. Сценарий дополняет проверки Backend из [QUIZZES.md](../../../backend/QUIZZES.md).
+Файл `tests/api/build/reports/quiz-crud-http.json` содержит версию, режим ML, ожидаемый и фактический код HTTP каждого запроса и результаты проверок полей. Тела ответов, пароли и токены туда не записываются. К отчёту задачи приложите этот файл и укажите версию запущенного Backend, ОС и способ запуска. `API_TEST_ML_MODE` помечает режим в отчёте. Для запуска из IDE подключите Gradle-модуль `tests/api`, задайте те же переменные в Run Configuration и запустите `QuizCrudApiTest`. HTML-отчёт JUnit находится в `tests/api/build/reports/tests/test/index.html`. Сценарий дополняет проверки Backend из [QUIZZES.md](../../../docs/backend/QUIZZES.md).
 
 После проверки остановите тестовый сервер через Ctrl+C и остановите отдельный Compose-проект:
 
