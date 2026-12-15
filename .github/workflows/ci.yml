@@ -66,6 +66,8 @@ jobs:
         run: node --test .github/scripts/changes.test.mjs .github/scripts/security-audit.test.mjs tests/checks/generation-check.test.mjs
       - name: Безопасное создание локального окружения
         run: python3 -m unittest discover -s tests/checks -p test_init_local_env.py
+      - name: Выбор опубликованного релиза для ВМ
+        run: python3 -m unittest discover -s tests/checks -p test_cd_release_selection.py
       - name: Выбор проверок по изменённым файлам
         id: select
         env:
