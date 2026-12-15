@@ -1,4 +1,5 @@
 import { ChangeDetectorRef, Component, inject } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 
 import {
   AbstractControl,
@@ -15,6 +16,17 @@ import { authDestination } from '../../../core/auth/tests-access';
 import { MatSnackBar } from '@angular/material/snack-bar';
 
 import { AuthService } from '../../../core/auth/auth.service';
+
+function registrationConflict(code: unknown): string {
+  switch (code) {
+    case 'EMAIL_ALREADY_EXISTS':
+      return 'Эта почта уже используется. Войдите или укажите другую.';
+    case 'USERNAME_ALREADY_EXISTS':
+      return 'Этот логин уже занят.';
+    default:
+      return 'Не удалось создать аккаунт. Проверьте логин и почту или войдите.';
+  }
+}
 
 export function passwordsMatch(control: AbstractControl): ValidationErrors | null {
   const password = control.get('password')?.value;
@@ -87,7 +99,10 @@ export class Register {
       error: (error) => {
         this.loading = false;
         this.isError = true;
-        this.message = this.authService.getErrorMessage(error);
+        this.message =
+          error instanceof HttpErrorResponse && error.status === 409
+            ? registrationConflict(error.error?.code)
+            : this.authService.getErrorMessage(error);
 
         this.cdr.markForCheck();
       },
