@@ -4,15 +4,16 @@
 
 ## Быстрый старт
 
-Нужны Git, Docker с Linux-контейнерами, Compose **2.24.4+** и Python **3.10+** для создания локального `.env`. JDK и Node устанавливаются внутри сборочных образов. Клонируйте репозиторий и перейдите в его корень:
+Нужны Git, Docker с Linux-контейнерами, Compose **2.24.4+** и Python **3.10+** для создания локального `.env`. JDK и Node устанавливаются внутри сборочных образов. Для приёмки возьмите тег из [описания выпуска](https://github.com/w1n73rr/tp_ivt_team6_2026/wiki/Release-notes). При первом клонировании добавьте после `git clone` параметр `--branch` с именем опубликованного тега. Без параметра команда загрузит основную ветку.
 
 ```bash
 git clone https://github.com/w1n73rr/tp_ivt_team6_2026.git
 cd tp_ivt_team6_2026
+git rev-parse HEAD
 docker compose ls
 ```
 
-Для проверки конкретного выпуска берите команды из README выбранного [тега](https://github.com/w1n73rr/tp_ivt_team6_2026/wiki/Release-notes). Если проект уже запущен, используйте его исходные Compose-файлы, имя и `.env`; не создавайте параллельный стенд. Локальное имя проекта — `tp_ivt_team6_2026`.
+Сверьте полученный SHA с выбранным выпуском. **Если проект уже есть**, даже если работает только хранилище, вернитесь в его исходный каталог. Посмотрите столбец `CONFIG FILES` и передайте исходные файлы в том же порядке через `-f` после `docker compose -p tp_ivt_team6_2026`. Используйте прежний `.env`. Не запускайте вторую копию поверх существующих данных.
 
 Только при первом запуске создайте `.env`:
 
@@ -24,7 +25,9 @@ python3 deploy/scripts/init-local-env.py
 
 `.env.example` — публичный шаблон имён параметров и безопасных значений по умолчанию. Настоящие локальные значения находятся только в игнорируемом Git файле `.env`. Ключ модели скрипт не генерирует: его выдаёт провайдер.
 
-Для реальной генерации: `ML_PROVIDER=cloudru`, свой `CLOUDRU_API_KEY`, `CLOUDRU_MODEL=deepseek-ai/DeepSeek-V4.1-Flash-1017`. Ключ остаётся только на сервере. Без ключа генерация не работает; вход, материалы и сохранённые тесты доступны при наличии их данных.
+Если порт 5432 занят, укажите в `.env` свободный порт, например `POSTGRES_PORT=15432`. Это изменит только порт на вашем компьютере. При конфликте с файловым хранилищем аналогично измените `S3_PORT` (по умолчанию 8333). После правки повторите команды ниже.
+
+**Для генерации новых тестов** настройте в локальном `.env` значения `ML_PROVIDER=cloudru`, `CLOUDRU_MODEL=deepseek-ai/DeepSeek-V4.1-Flash-1017` и свой `CLOUDRU_API_KEY`. Для проверки запуска без генерации ключ не нужен.
 
 ```bash
 docker compose -p tp_ivt_team6_2026 config --quiet
@@ -32,10 +35,11 @@ docker compose -p tp_ivt_team6_2026 up -d --build --wait
 docker compose -p tp_ivt_team6_2026 ps
 ```
 
-Если существующий проект использует override, добавьте его исходные `-f` к каждой команде. Не заменяйте ими конфигурацию серверного проекта.
-Откройте **http://localhost:3000**, зарегистрируйте синтетического пользователя. Загрузите [учебный TXT](https://raw.githubusercontent.com/wiki/w1n73rr/tp_ivt_team6_2026/assets/database_basics.txt), создайте тест из пяти вопросов, пройдите его и откройте результат. Это smoke-проверка; полный [набор критериев](https://github.com/w1n73rr/tp_ivt_team6_2026/wiki/Acceptance-scenarios) проверяется отдельно.
+**Как проверить запуск без ключа.** В выводе `ps` четыре сервиса должны быть `healthy`. Откройте [localhost:3000](http://localhost:3000), зарегистрируйтесь с учебными данными и загрузите [конспект TXT](https://raw.githubusercontent.com/wiki/w1n73rr/tp_ivt_team6_2026/assets/database_basics.txt). Выберите или создайте предмет. Обновите «Мои материалы» и откройте конспект. Вы должны увидеть исходный текст.
 
-Первое скачивание образов и сборка могут занять больше пяти минут. Независимый запуск по README с таймером ещё нужно выполнить и записать фактическое время; эта инструкция сама по себе не подтверждает результат.
+С настроенной моделью пройдите [три сценария](https://github.com/w1n73rr/tp_ivt_team6_2026/wiki/User-journeys). [Критерии приёмки](https://github.com/w1n73rr/tp_ivt_team6_2026/wiki/Acceptance-scenarios).
+
+На [чистой установке RC2 под Windows](https://github.com/w1n73rr/tp_ivt_team6_2026/issues/221#issuecomment-7702325894) скачивание образов заняло 6 минут 52 секунды, весь запуск с проверкой — около 22 минут. В RC2 четыре значения создавали вручную. Время запуска этой версии со скриптом нужно измерить отдельно.
 
 Остановка без удаления данных: `docker compose -p tp_ivt_team6_2026 stop`. Не выполняйте `down -v`. Перед обновлением существующей БД нужна резервная копия: Flyway применяет миграции при старте.
 
@@ -73,7 +77,7 @@ python3 -m unittest discover -s tests/checks -p "test_init_local_env.py"
 
 ## Документация и работа команды
 
-[Обзор продукта](https://github.com/w1n73rr/tp_ivt_team6_2026/wiki/Product-overview) · [Истории и критерии](https://github.com/w1n73rr/tp_ivt_team6_2026/wiki/Acceptance-scenarios) · [Контракт API](https://github.com/w1n73rr/tp_ivt_team6_2026/wiki/API-contract) · [Архитектура](docs/architecture.md) · [Ограничения](https://github.com/w1n73rr/tp_ivt_team6_2026/wiki/Known-limitations) · [Release notes](https://github.com/w1n73rr/tp_ivt_team6_2026/wiki/Release-notes).
+[Обзор продукта](https://github.com/w1n73rr/tp_ivt_team6_2026/wiki/Product-overview) · [Истории и критерии](https://github.com/w1n73rr/tp_ivt_team6_2026/wiki/Acceptance-scenarios) · [Контракт API](https://github.com/w1n73rr/tp_ivt_team6_2026/wiki/API-contract) · [Архитектура](https://github.com/w1n73rr/tp_ivt_team6_2026/wiki/Architecture) · [Схема БД](https://github.com/w1n73rr/tp_ivt_team6_2026/wiki/Data-model) · [Ограничения](https://github.com/w1n73rr/tp_ivt_team6_2026/wiki/Known-limitations) · [Release notes](https://github.com/w1n73rr/tp_ivt_team6_2026/wiki/Release-notes).
 
 [Wiki](https://github.com/w1n73rr/tp_ivt_team6_2026/wiki) · [Доска](https://github.com/users/w1n73rr/projects/1) · [Issues](https://github.com/w1n73rr/tp_ivt_team6_2026/issues).
 Ветки `feature/tpivt6_26-<issue>-<имя>` или `fix/...`; Conventional Commits с тем же ключом. PR → `dev`, после проверок выпуск → `master`. В PR — ссылка на Issue и шаги проверки; в Issue — PR, CI проверенного SHA, независимое ревью и применимый QA. Текущие решения фиксируются комментариями. [Архив переноса](https://github.com/w1n73rr/tp_ivt_team6_2026/wiki/Migration).

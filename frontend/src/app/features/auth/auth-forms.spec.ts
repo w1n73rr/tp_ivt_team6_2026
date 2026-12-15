@@ -108,6 +108,28 @@ describe('Auth forms', () => {
     http.expectNone('/api/auth/register');
   });
 
+  for (const [code, expected] of [
+    ['EMAIL_ALREADY_EXISTS', 'Эта почта уже используется. Войдите или укажите другую.'],
+    ['USERNAME_ALREADY_EXISTS', 'Этот логин уже занят.'],
+    ['CONFLICT', 'Не удалось создать аккаунт. Проверьте логин и почту или войдите.'],
+  ]) {
+    it(`explains registration conflict ${code} without showing server text`, async () => {
+      const page = await registration();
+      page.submit();
+      http.expectOne('/api/auth/register').flush(
+        { code, message: 'Internal details', error: 'Raw server text' },
+        { status: 409, statusText: 'Conflict' },
+      );
+      await harness.fixture.whenStable();
+      harness.detectChanges();
+      expect(harness.routeNativeElement?.querySelector('.error')?.textContent?.trim()).toBe(
+        expected,
+      );
+      expect(page.loading).toBe(false);
+      expect(TestBed.inject(Router).url).toBe('/register');
+    });
+  }
+
   for (const status of [400, 401, 403, 500]) {
     it(`shows registration error for HTTP ${status}`, async () => {
       const page = await registration();
