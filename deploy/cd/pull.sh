@@ -79,10 +79,16 @@ current=${versions%%$'\n'*}
 run_id=
 case "$mode" in
     auto|check)
-        release=$(get "$api/actions/workflows/ci.yml/runs?branch=master&event=push&status=success&per_page=1" |
+        release=$(get "$api/actions/workflows/ci.yml/runs?branch=master&event=push&per_page=100" |
             python3 -c 'import json, sys
-r = json.load(sys.stdin)["workflow_runs"][0]
-assert (r["head_branch"], r["event"], r["conclusion"]) == ("master", "push", "success")
+# Select locally: the API success filter has returned stale results.
+runs = json.load(sys.stdin)["workflow_runs"]
+candidates = [r for r in runs if
+    (r.get("head_branch"), r.get("event"), r.get("status"), r.get("conclusion"))
+    == ("master", "push", "completed", "success")]
+if not candidates:
+    sys.exit("No completed successful master push in the latest 100 runs")
+r = max(candidates, key=lambda r: (r["run_number"], r["id"]))
 print(r["id"], r["head_sha"])')
         read -r run_id target <<< "$release"
         ;;
@@ -94,6 +100,13 @@ print(r["id"], r["head_sha"])')
 esac
 valid_sha "$target" || fail 'Некорректный SHA релиза'
 echo "Установлен $current, выбран $target"
+if [[ $mode == auto || $mode == check ]]; then
+    [[ $run_id =~ ^[0-9]+$ ]] || fail 'Некорректный номер CI'
+    get "$api/actions/runs/$run_id/jobs?per_page=100" |
+        python3 -c 'import json, sys
+jobs = json.load(sys.stdin)["jobs"]
+assert any(j["name"] == "Публикация проверенных образов" and j["conclusion"] == "success" for j in jobs)'
+fi
 [[ $current != "$target" ]] || exit 0
 [[ $mode != check ]] || exit 0
 
@@ -103,11 +116,6 @@ if [[ $mode == auto && -f "$state/hold" && $(<"$state/hold") == "$target" ]]; th
 fi
 
 if [[ $mode == auto ]]; then
-    [[ $run_id =~ ^[0-9]+$ ]] || fail 'Некорректный номер CI'
-    get "$api/actions/runs/$run_id/jobs?per_page=100" |
-        python3 -c 'import json, sys
-jobs = json.load(sys.stdin)["jobs"]
-assert any(j["name"] == "Публикация проверенных образов" and j["conclusion"] == "success" for j in jobs)'
     direction=$(get "$api/compare/$current...${target}?per_page=1" | python3 -c 'import json,sys; print(json.load(sys.stdin)["status"])')
     [[ $direction == ahead ]] || fail 'Выбранный релиз не является продолжением установленного'
 fi
