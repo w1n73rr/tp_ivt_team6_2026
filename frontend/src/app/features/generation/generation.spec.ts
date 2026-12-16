@@ -219,6 +219,26 @@ describe('Generation prototype', () => {
       expect(source.start.mock.calls[1][3]).not.toBe(source.start.mock.calls[0][3]);
     } finally { vi.useRealTimers(); }
   });
+  it('creates a second test on the same material after returning without deleting the first', async () => {
+    source.demo = false;
+    const job = { id: 'first-job', materialId: 'one', status: 'QUEUED', version: 0 };
+    source.start.mockReturnValue(of(job));
+    source.status.mockReturnValue(of({ ...job, status: 'COMPLETED', version: 2, quizId: 'first-quiz' }));
+    source.saved.mockReturnValue(of({ id: 'first-quiz', name: 'First test', questionCount: 5 }));
+    const { page, harness } = await open();
+    page.choose({ questionCount: 5, difficulty: 'HARD' }); page.start();
+    await vi.waitFor(() => expect(page.state()).toBe('ready'));
+    await harness.navigateByUrl('/materials');
+    const returned = await harness.navigateByUrl('/materials/one/generate', Generation);
+    expect(returned.state()).toBe('settings'); expect(returned.settings()).toEqual(options.defaults);
+    expect(source.start).toHaveBeenCalledTimes(1);
+    source.start.mockReturnValue(new Subject());
+    returned.choose({ questionCount: 10, questionType: 'TRUE_FALSE', difficulty: 'EASY' });
+    returned.start();
+    expect(source.start.mock.calls[1][1]).toEqual({ questionCount: 10, questionType: 'TRUE_FALSE', difficulty: 'EASY' });
+    expect(source.start.mock.calls[1][3]).not.toBe(source.start.mock.calls[0][3]);
+    expect(source.saved).toHaveBeenCalledWith('first-quiz', 'one');
+  });
   it('stops HTTP polling on 401 without marking the accepted generation failed', async () => {
     source.demo = false;
     source.start.mockReturnValue(of({ id: 'job', materialId: 'one', status: 'QUEUED', version: 0 }));
