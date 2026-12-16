@@ -28,6 +28,40 @@ public class AttemptService {
         writes.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
     public record StartOutcome(AttemptDetail detail, boolean created) {}
+    private static final String RESTART_FROM = "_restartFrom";
+
+    public StartOutcome restart(UUID attemptId, UUID owner, String key) {
+        final String normalizedKey;
+        try {
+            normalizedKey=UUID.fromString(Objects.requireNonNull(key)).toString();
+            if(!normalizedKey.equalsIgnoreCase(key)) throw new IllegalArgumentException();
+        } catch (IllegalArgumentException | NullPointerException ex) {
+            throw error(400,"INVALID_IDEMPOTENCY_KEY");
+        }
+        return database(() -> writes.execute(tx -> {
+            quizzes.lockOwner(owner);
+            var replay=attempts.replay(owner,normalizedKey);
+            if(replay.isPresent()) {
+                var existing=owned(replay.get(),owner,true);
+                if(!attemptId.toString().equals(existing.answers().path(RESTART_FROM).asText()))
+                    throw error(409,"IDEMPOTENCY_KEY_REUSED");
+                quizzes.findOwned(existing.quizId(),owner).orElseThrow(() -> error(404,"QUIZ_NOT_FOUND"));
+                return new StartOutcome(detail(existing,false),false);
+            }
+            var original=owned(attemptId,owner,true);
+            if(!original.status().equals("IN_PROGRESS")) throw error(409,"ATTEMPT_CLOSED");
+            quizzes.findOwned(original.quizId(),owner).orElseThrow(() -> error(404,"QUIZ_NOT_FOUND"));
+            var answers=json.createObjectNode().put(AttemptScorer.POLICY_FIELD,AttemptScorer.PARTIAL_POLICY)
+                    .put(RESTART_FROM,attemptId.toString());
+            var fresh=new Attempt(UUID.randomUUID(),owner,original.quizId(),original.quiz(),original.questions(),
+                    answers,"IN_PROGRESS",OffsetDateTime.now(ZoneOffset.UTC).truncatedTo(java.time.temporal.ChronoUnit.MICROS));
+            // Both writes share one transaction. Old start keys cascade away with the discarded attempt.
+            attempts.discardActive(attemptId,owner);
+            attempts.create(fresh,normalizedKey);
+            attempts.bindStartKey(owner,normalizedKey,fresh.id());
+            return new StartOutcome(detail(fresh,false),true);
+        }));
+    }
 
     public AttemptPage history(UUID owner,Integer page,Integer size) {
         int number=page==null?0:page, limit=size==null?20:size;

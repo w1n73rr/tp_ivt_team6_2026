@@ -89,6 +89,26 @@ class AttemptStartIntegrationTest extends AttemptIntegrationTest {
         call(token,"GET","/api/attempts/"+second,null,404);
         call(otherToken,"GET","/api/attempts/"+first,null,404);
     }
+    @Test void restartIsAtomicOwnerScopedAndIdempotentWithoutChangingCompletedHistory() throws Exception {
+        UUID completed=start();call(token,"POST","/api/attempts/"+completed+"/complete",null,200);
+        UUID old=start();
+        call(token,"PUT","/api/attempts/"+old+"/answers/"+q,Map.of("selectedOptionIds",List.of(x)),200);
+        String restartPath="/api/attempts/"+old+"/restart";UUID key=UUID.randomUUID();
+        call(null,"POST",restartPath,null,401,key);
+        call(otherToken,"POST",restartPath,null,404,key);
+        jdbc.execute("ALTER TABLE attempt_start_requests ADD CONSTRAINT reject_restart_test_key CHECK (idempotency_key <> '"+key+"')");
+        try {call(token,"POST",restartPath,null,503,key);}
+        finally {jdbc.execute("ALTER TABLE attempt_start_requests DROP CONSTRAINT reject_restart_test_key");}
+        assertEquals(1,json.readTree(call(token,"GET","/api/attempts/"+old,null,200).body()).path("answers").size());
+        var response=call(token,"POST",restartPath,null,201,key);UUID fresh=attemptId(response);
+        assertNotEquals(old,fresh);assertTrue(json.readTree(response.body()).path("answers").isEmpty());
+        assertEquals(1,json.readTree(response.body()).path("currentPosition").asInt());
+        assertEquals(fresh,attemptId(call(token,"POST",restartPath,null,200,key)));
+        call(token,"GET","/api/attempts/"+old,null,404);
+        call(token,"POST","/api/attempts/"+completed+"/restart",null,409);
+        call(token,"GET","/api/attempts/"+completed+"/result",null,200);
+        assertEquals(1,jdbc.queryForObject("SELECT count(*) FROM attempts WHERE user_id=? AND status='IN_PROGRESS'",Integer.class,owner));
+    }
     @Test void databaseRejectsDuplicateActiveAttemptsAndBindingFailureRollsBackCreation() throws Exception {
         UUID id=start();
         assertThrows(DataIntegrityViolationException.class,()->jdbc.update("""

@@ -77,6 +77,8 @@ python3 -m unittest discover -s tests/checks -p "test_init_local_env.py"
 
 ## Документация и работа команды
 
+[Повторная генерация и начало попытки заново](docs/repeat-test-and-generation.md).
+
 [Обзор продукта](https://github.com/w1n73rr/tp_ivt_team6_2026/wiki/Product-overview) · [Истории и критерии](https://github.com/w1n73rr/tp_ivt_team6_2026/wiki/Acceptance-scenarios) · [Контракт API](https://github.com/w1n73rr/tp_ivt_team6_2026/wiki/API-contract) · [Архитектура](https://github.com/w1n73rr/tp_ivt_team6_2026/wiki/Architecture) · [Схема БД](https://github.com/w1n73rr/tp_ivt_team6_2026/wiki/Data-model) · [Ограничения](https://github.com/w1n73rr/tp_ivt_team6_2026/wiki/Known-limitations) · [Release notes](https://github.com/w1n73rr/tp_ivt_team6_2026/wiki/Release-notes).
 
 [Wiki](https://github.com/w1n73rr/tp_ivt_team6_2026/wiki) · [Доска](https://github.com/users/w1n73rr/projects/1) · [Issues](https://github.com/w1n73rr/tp_ivt_team6_2026/issues).
