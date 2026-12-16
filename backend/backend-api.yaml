@@ -887,6 +887,41 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/ErrorResponse' }
         default: { $ref: '#/components/responses/Error' }
+  /api/attempts/{attemptId}/restart:
+    post:
+      tags: [Attempts]
+      operationId: restartAttempt
+      summary: Начать незавершённый тест заново после подтверждения
+      description: >
+        Атомарно удаляет незавершённую попытку владельца и создаёт пустую попытку
+        того же сохранённого теста. Завершённые результаты не меняются.
+        Повтор с тем же ключом возвращает созданную попытку без нового сброса.
+        Чужая попытка или удалённый тест недоступны. Ключи ответов не раскрываются.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/AttemptId' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      responses:
+        '201':
+          description: Создана новая пустая попытка
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AttemptDetail' }
+        '200':
+          description: Идемпотентный повтор запроса
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AttemptDetail' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: ATTEMPT_CLOSED либо IDEMPOTENCY_KEY_REUSED
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        default: { $ref: '#/components/responses/Error' }
+
   /api/attempts/{attemptId}:
     get:
       tags: [Attempts]

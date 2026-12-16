@@ -87,6 +87,27 @@ describe('Tests table prototype', () => {
     }
   });
 
+  it('restarts only after explicit confirmation and opens the new empty attempt', async () => {
+    source.demo = false;
+    const router = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const fixture = TestBed.createComponent(TestsPage);
+    const http = TestBed.inject(HttpTestingController);
+    const confirm = vi.spyOn(fixture.debugElement.injector.get(MatDialog), 'open')
+      .mockReturnValue({ afterClosed: () => of('restart') } as never);
+    try {
+      fixture.detectChanges(); fixture.componentInstance.action('play', item);
+      http.expectNone('/api/attempts/active/restart');
+      http.expectOne('/api/quizzes/' + item.id + '/attempts').flush({ attempt: { id: 'active' } });
+      await Promise.resolve();
+      const restart = http.expectOne('/api/attempts/active/restart');
+      expect(restart.request.method).toBe('POST');
+      expect(restart.request.headers.get('Idempotency-Key')).toMatch(/^[a-f0-9-]{36}$/);
+      expect(router).not.toHaveBeenCalled();
+      restart.flush({ attempt: { id: 'fresh' } });
+      await Promise.resolve(); expect(router).toHaveBeenCalledWith(['/attempts', 'fresh']);
+      http.verify();
+    } finally { confirm.mockRestore(); }
+  });
   it('keeps the list and allows retry after an unavailable test response', () => {
     source.demo = false;
     const f = TestBed.createComponent(TestsPage);

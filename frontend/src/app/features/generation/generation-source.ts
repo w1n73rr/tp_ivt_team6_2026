@@ -18,6 +18,9 @@ export interface GenerationOptions {
   defaults: GenerationSettings;
 }
 export interface GenerationJob { id: string; materialId: string; status: 'QUEUED' | 'RUNNING' | 'COMPLETED' | 'FAILED'; version: number; stage?: string; detailStage?: string; error?: { code?: string }; quizId?: string; }
+export class SavedTestMissingError extends Error {
+  constructor() { super('Saved test missing'); }
+}
 export interface GenerationSource {
   readonly demo: boolean;
   options(): Observable<GenerationOptions>;
@@ -63,8 +66,10 @@ export class ApiGenerationSource implements GenerationSource {
   status(id: string): Observable<GenerationJob> { return this.http.get<GenerationJob>(`/api/generation-jobs/${encodeURIComponent(id)}`, { headers: this.headers() }); }
   saved(id: string, materialId: string): Observable<{ id: string; name: string; questionCount: number }> {
     return this.http.get<{ items: { id: string; materialId: string; name: string; questionCount: number }[] }>('/api/quizzes', { headers: this.headers() }).pipe(map(value => {
-      const item = value.items.find(item => item.id === id && item.materialId === materialId);
-      if (!item || !Number.isInteger(item.questionCount) || item.questionCount <= 0) throw new Error('Saved test missing');
+      if (!Array.isArray(value?.items)) throw new Error('Invalid saved test list');
+      const item = value.items.find(item => item.id === id);
+      if (!item) throw new SavedTestMissingError();
+      if (item.materialId !== materialId || !Number.isInteger(item.questionCount) || item.questionCount <= 0) throw new Error('Invalid saved test');
       return item;
     }));
   }

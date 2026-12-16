@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
-import { ApiGenerationSource } from './generation-source';
+import { ApiGenerationSource, SavedTestMissingError } from './generation-source';
 import { ApiTestsSource } from '../tests/tests-source';
 import { AuthService } from '../../core/auth/auth.service';
 
@@ -44,5 +44,14 @@ describe('Generation HTTP contract', () => {
   it('returns the actual saved count including a partial result', () => {
     source.saved('quiz', 'material').subscribe(value => expect(value.questionCount).toBe(3));
     http.expectOne('/api/quizzes').flush({ items: [{ id: 'quiz', materialId: 'material', name: 'Тест', questionCount: 3 }] });
+  });
+  it('distinguishes a missing saved test from a failed list request', () => {
+    const errors: unknown[] = [];
+    source.saved('quiz', 'material').subscribe({ error: error => errors.push(error) });
+    http.expectOne('/api/quizzes').flush({ items: [] });
+    expect(errors[0]).toBeInstanceOf(SavedTestMissingError);
+    source.saved('quiz', 'material').subscribe({ error: error => errors.push(error) });
+    http.expectOne('/api/quizzes').flush({}, { status: 503, statusText: 'Unavailable' });
+    expect(errors[1]).not.toBeInstanceOf(SavedTestMissingError);
   });
 });

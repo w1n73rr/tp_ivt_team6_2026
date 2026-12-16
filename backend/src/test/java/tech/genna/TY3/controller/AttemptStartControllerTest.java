@@ -40,6 +40,21 @@ class AttemptStartControllerTest {
                 .andExpect(status().isBadRequest());
         verifyNoInteractions(service);
     }
+    @Test void restartUsesAuthenticatedOwnerAndRequiresAValidKey() throws Exception {
+        var detail=new AttemptDetail().attempt(new AttemptSummary().id(UUID.randomUUID()).status(AttemptStatus.IN_PROGRESS))
+                .questions(List.of()).answers(List.of()).currentPosition(1);
+        when(service.restart(id,owner,key.toString())).thenReturn(new AttemptService.StartOutcome(detail,true));
+        mvc.perform(post("/api/attempts/{id}/restart",id).header("Idempotency-Key",key))
+                .andExpect(status().isCreated()).andExpect(header().string("Cache-Control","no-store"))
+                .andExpect(jsonPath("$.answers").isEmpty());
+        verify(service).restart(id,owner,key.toString());
+        mvc.perform(post("/api/attempts/{id}/restart",id)).andExpect(status().isBadRequest());
+        mvc.perform(post("/api/attempts/{id}/restart",id).header("Idempotency-Key","bad"))
+                .andExpect(status().isBadRequest());
+        when(user.get()).thenThrow(new AuthenticationCredentialsNotFoundException("Required"));
+        mvc.perform(post("/api/attempts/{id}/restart",id).header("Idempotency-Key",key)).andExpect(status().isUnauthorized());
+        verifyNoMoreInteractions(service);
+    }
     @Test void missingPrincipalCannotStartOrContinue() throws Exception {
         when(user.get()).thenThrow(new AuthenticationCredentialsNotFoundException("Required"));
         mvc.perform(post("/api/quizzes/{id}/attempts",quiz).header("Idempotency-Key",key)).andExpect(status().isUnauthorized());

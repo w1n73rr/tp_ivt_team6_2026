@@ -116,6 +116,41 @@ class AttemptStartServiceTest {
         assertEquals(400,assertThrows(ResponseStatusException.class,()->service.start(quiz,owner,invalid)).getStatusCode().value());
         verifyNoInteractions(attempts,transactions);
     }
+    @Test void restartReplacesOnlyOwnedActiveAttemptWithAnEmptySnapshot() {
+        var old=source("single_choice");
+        ((tools.jackson.databind.node.ObjectNode)old.answers()).put(q.toString(),"old answer");
+        when(attempts.find(id,owner,true)).thenReturn(Optional.of(old));
+        var outcome=service.restart(id,owner,key);
+        assertTrue(outcome.created());assertNotEquals(id,outcome.detail().getAttempt().getId());
+        assertEquals(quiz,outcome.detail().getAttempt().getQuiz().getId());
+        assertTrue(outcome.detail().getAnswers().isEmpty());assertEquals(1,outcome.detail().getCurrentPosition());
+        verify(attempts).discardActive(id,owner);
+        verify(attempts).create(argThat(a -> a.answers().path("_restartFrom").asText().equals(id.toString())
+                && a.answers().get(q.toString())==null),eq(key));
+        assertFalse(json.writeValueAsString(outcome.detail()).contains("correctOptionIds"));
+    }
+    @Test void replayingRestartDoesNotDiscardAgain() {
+        var snapshot=source("single_choice");UUID freshId=UUID.randomUUID();
+        var fresh=new Attempt(freshId,owner,quiz,snapshot.quiz(),snapshot.questions(),
+                json.createObjectNode().put("_restartFrom",id.toString()),"IN_PROGRESS",OffsetDateTime.now());
+        when(attempts.replay(owner,key)).thenReturn(Optional.of(freshId));
+        when(attempts.find(freshId,owner,true)).thenReturn(Optional.of(fresh));
+        assertFalse(service.restart(id,owner,key).created());
+        verify(attempts,never()).discardActive(any(),any());verify(attempts,never()).create(any(),any());
+        assertEquals(409,assertThrows(ResponseStatusException.class,
+                () -> service.restart(UUID.randomUUID(),owner,key)).getStatusCode().value());
+    }
+    @Test void restartRejectsMissingCompletedOrUnavailableSourceWithoutDiscarding() {
+        assertEquals(404,assertThrows(ResponseStatusException.class,()->service.restart(id,owner,key)).getStatusCode().value());
+        var snapshot=source("single_choice");
+        when(attempts.find(id,owner,true)).thenReturn(Optional.of(new Attempt(id,owner,quiz,snapshot.quiz(),
+                snapshot.questions(),snapshot.answers(),"COMPLETED",snapshot.startedAt())));
+        assertEquals(409,assertThrows(ResponseStatusException.class,()->service.restart(id,owner,key)).getStatusCode().value());
+        when(attempts.find(id,owner,true)).thenReturn(Optional.of(snapshot));
+        when(quizzes.findOwned(quiz,owner)).thenReturn(Optional.empty());
+        assertEquals(404,assertThrows(ResponseStatusException.class,()->service.restart(id,owner,key)).getStatusCode().value());
+        verify(attempts,never()).discardActive(any(),any());
+    }
     @Test void dependencyAndCommitErrorsAreSafe() {
         doThrow(new DataAccessResourceFailureException("Private SQL")).when(attempts).bindStartKey(any(),any(),any());
         assertEquals("ATTEMPT_STORAGE_UNAVAILABLE",assertThrows(ResponseStatusException.class,()->service.start(quiz,owner,key)).getReason());

@@ -5,7 +5,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { EMPTY, of, Subject, throwError } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Generation } from './generation';
-import { GENERATION_SOURCE, GenerationOptions } from './generation-source';
+import { GENERATION_SOURCE, GenerationOptions, SavedTestMissingError } from './generation-source';
 import { MaterialsApi } from '../materials/materials.api';
 import { Material } from '../materials/materials.models';
 import { AuthService } from '../../core/auth/auth.service';
@@ -183,6 +183,62 @@ describe('Generation prototype', () => {
     } finally { vi.useRealTimers(); }
   });
 
+  it('recovers a stale completed job whose test was deleted without posting again', async () => {
+    source.demo = false;
+    const job = { id: 'old-job', materialId: 'one', status: 'QUEUED', version: 0 };
+    sessionStorage.setItem('generation:owner:one', JSON.stringify({
+      pending: { signature: 'old', key: 'old-key' }, job, name: 'Old name',
+      settings: { ...options.defaults, questionCount: 5, difficulty: 'HARD' },
+    }));
+    source.status.mockReturnValue(of({ ...job, status: 'COMPLETED', version: 3, quizId: 'deleted' }));
+    source.saved.mockReturnValue(throwError(() => new SavedTestMissingError()));
+    source.start.mockReturnValue(new Subject());
+    const { page } = await open();
+    await vi.waitFor(() => expect(page.state()).toBe('settings'));
+    expect(page.error()).toContain('удалён');
+    expect(page.settings()).toEqual(options.defaults);
+    expect(source.start).not.toHaveBeenCalled();
+    expect(JSON.parse(sessionStorage.getItem('generation:owner:one')!).pending).toBeUndefined();
+    page.choose({ questionCount: 5, questionType: 'TRUE_FALSE' }); page.start();
+    expect(source.start.mock.calls[0][1]).toEqual({ ...options.defaults, questionCount: 5, questionType: 'TRUE_FALSE' });
+    expect(source.start.mock.calls[0][3]).not.toBe('old-key');
+  });
+  it('creates another test with defaults and a fresh key after confirmed success', async () => {
+    source.demo = false;
+    const job = { id: 'job', materialId: 'one', status: 'QUEUED', version: 0 };
+    source.start.mockReturnValue(of(job));
+    source.status.mockReturnValue(of({ ...job, status: 'COMPLETED', version: 2, quizId: 'quiz' }));
+    source.saved.mockReturnValue(of({ id: 'quiz', name: 'Old name', questionCount: 5 }));
+    const { page } = await open(); vi.useFakeTimers();
+    try {
+      page.choose({ questionCount: 5, difficulty: 'HARD' }); page.start();
+      await vi.advanceTimersByTimeAsync(1); expect(page.state()).toBe('ready');
+      page.newTest();
+      expect(page.state()).toBe('settings'); expect(page.settings()).toEqual(options.defaults);
+      source.start.mockReturnValue(new Subject()); page.start();
+      expect(source.start.mock.calls[1][3]).not.toBe(source.start.mock.calls[0][3]);
+    } finally { vi.useRealTimers(); }
+  });
+  it('creates a second test on the same material after returning without deleting the first', async () => {
+    source.demo = false;
+    const job = { id: 'first-job', materialId: 'one', status: 'QUEUED', version: 0 };
+    source.start.mockReturnValue(of(job));
+    source.status.mockReturnValue(of({ ...job, status: 'COMPLETED', version: 2, quizId: 'first-quiz' }));
+    source.saved.mockReturnValue(of({ id: 'first-quiz', name: 'First test', questionCount: 5 }));
+    const { page, harness } = await open();
+    page.choose({ questionCount: 5, difficulty: 'HARD' }); page.start();
+    await vi.waitFor(() => expect(page.state()).toBe('ready'));
+    await harness.navigateByUrl('/materials');
+    const returned = await harness.navigateByUrl('/materials/one/generate', Generation);
+    expect(returned.state()).toBe('settings'); expect(returned.settings()).toEqual(options.defaults);
+    expect(source.start).toHaveBeenCalledTimes(1);
+    source.start.mockReturnValue(new Subject());
+    returned.choose({ questionCount: 10, questionType: 'TRUE_FALSE', difficulty: 'EASY' });
+    returned.start();
+    expect(source.start.mock.calls[1][1]).toEqual({ questionCount: 10, questionType: 'TRUE_FALSE', difficulty: 'EASY' });
+    expect(source.start.mock.calls[1][3]).not.toBe(source.start.mock.calls[0][3]);
+    expect(source.saved).toHaveBeenCalledWith('first-quiz', 'one');
+  });
   it('stops HTTP polling on 401 without marking the accepted generation failed', async () => {
     source.demo = false;
     source.start.mockReturnValue(of({ id: 'job', materialId: 'one', status: 'QUEUED', version: 0 }));
