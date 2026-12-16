@@ -72,6 +72,34 @@ export class TestsPage {
     });
   }
 
+  private readonly restartKeys = new Map<string, string>();
+  private restart(attemptId: string): void {
+    if (this.startingTest()) return;
+    const revision = this.auth.sessionRevision;
+    const key = this.restartKeys.get(attemptId) ?? createRequestKey();
+    this.restartKeys.set(attemptId, key);
+    this.startingTest.set(attemptId);
+    this.http.post<{ attempt: { id: string } }>(
+      '/api/attempts/' + encodeURIComponent(attemptId) + '/restart', null,
+      { headers: { 'Idempotency-Key': key } },
+    ).pipe(takeUntil(this.auth.sessionChanges), takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.startingTest.set(null)),
+    ).subscribe({
+      next: async result => {
+        if (revision !== this.auth.sessionRevision) return;
+        const id = result?.attempt?.id;
+        if (id && await this.router.navigate(['/attempts', id]).catch(() => false)) return;
+        if (revision === this.auth.sessionRevision) this.notice.set('Не удалось открыть новую попытку. Откройте тест снова.');
+      },
+      error: (error: HttpErrorResponse) => {
+        if (error.status === 401) { this.state.set('auth'); return; }
+        this.notice.set(error.status === 404 ? 'Попытка или тест недоступны. Обновите список.'
+          : error.status === 409 ? 'Состояние попытки изменилось. Откройте тест снова.'
+          : 'Не удалось подтвердить начало заново. Откройте тест снова, чтобы проверить состояние.');
+      },
+    });
+  }
+
   private start(quizId: string): void {
     if (this.dialogOpen || this.startingTest() || this.state() !== 'list' || this.source.demo) return;
     if (!this.auth.token) {
@@ -99,6 +127,7 @@ export class TestsPage {
           const confirmed = await firstValueFrom(dialog.afterClosed(), { defaultValue: false });
           this.dialogOpen = false;
           if (!confirmed || revision !== this.auth.sessionRevision) return;
+          if (confirmed === 'restart') { this.restart(id); return; }
         }
         if (id && await this.router.navigate(['/attempts', id]).catch(() => false)) return;
         if (revision === this.auth.sessionRevision) this.notice.set('Не удалось открыть попытку. Попробуйте ещё раз.');

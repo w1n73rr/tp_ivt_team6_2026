@@ -79,6 +79,10 @@ public class AttemptRepository {
     public void answers(UUID id, UUID owner, JsonNode answers) {
         jdbc.update("UPDATE attempts SET answers_json=? WHERE id=? AND user_id=?", answers.toString(), id, owner);
     }
+    public void discardActive(UUID id, UUID owner) {
+        int changed=jdbc.update("DELETE FROM attempts WHERE id=? AND user_id=? AND status='IN_PROGRESS'", id, owner);
+        if(changed!=1) throw new org.springframework.dao.ConcurrencyFailureException("ATTEMPT_CLOSED");
+    }
     public AttemptCompletion completion(UUID id, UUID owner) {
         return jdbc.queryForObject("SELECT result_json FROM attempts WHERE id=? AND user_id=?",
                 (rs,n) -> json.readValue(rs.getString(1),AttemptCompletion.class),id,owner);

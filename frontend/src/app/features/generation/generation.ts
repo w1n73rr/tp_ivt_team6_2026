@@ -11,12 +11,13 @@ import { Subscription, forkJoin, timer, exhaustMap, catchError, of, switchMap, m
 import { MaterialsShell } from '../materials/materials-shell';
 import { MaterialsApi } from '../materials/materials.api';
 import { Material } from '../materials/materials.models';
-import { GENERATION_SOURCE, GenerationJob, GenerationOptions, GenerationSettings } from './generation-source';
+import { GENERATION_SOURCE, GenerationJob, GenerationOptions, GenerationSettings, SavedTestMissingError } from './generation-source';
 
 @Injectable({ providedIn: 'root' })
 export class GenerationDrafts {
   readonly values = new Map<string, GenerationSettings>();
   readonly names = new Map<string, string>();
+  clear(materialId: string): void { this.values.delete(materialId); this.names.delete(materialId); }
   constructor() {
     inject(AuthService).sessionChanges.pipe(takeUntilDestroyed()).subscribe(() => {
       this.values.clear(); this.names.clear();
@@ -70,6 +71,19 @@ export class Generation {
     this.state.set(success && this.actualCount() === this.settings()?.questionCount && this.actualCount() > 0 ? 'ready' : 'failed');
   }
   backToSettings(): void { if (this.state() === 'failed' || this.source.demo) this.state.set('settings'); }
+  newTest(): void {
+    if (this.state() !== 'ready') return;
+    this.resetCompletedRequest();
+  }
+  private resetCompletedRequest(): void {
+    this.watching?.unsubscribe();
+    this.pending = undefined; this.activeJob = undefined; this.version = -1;
+    this.quizId.set(null); this.actualCount.set(0); this.stage.set(''); this.currentStep.set(0);
+    this.connectionError.set(''); this.error.set('');
+    this.drafts.clear(this.material()!.id);
+    this.settings.set({ ...this.options()!.defaults }); this.name.set(this.material()!.name.slice(0, 100));
+    this.persist(); this.state.set('settings');
+  }
   retryGeneration(): void { if (this.state() === 'failed') { this.backToSettings(); this.start(); } }
   readonly error = signal('');
   readonly difficulties = { EASY: 'Лёгкая', MEDIUM: 'Средняя', HARD: 'Сложная' };
@@ -179,9 +193,19 @@ export class Generation {
           if (job.id !== initial.id || job.materialId !== this.material()?.id || !Number.isInteger(job.version) || job.version < this.version) return of(null);
           if (job.status === 'COMPLETED') {
             if (!job.quizId || !this.source.saved) throw new Error('No saved ID');
-            return this.source.saved(job.quizId, job.materialId).pipe(map(saved => ({ job, saved })));
+            // A completed run must never retain the key for a new paid request,
+            // even if the user left before completion or deleted its result.
+            this.pending = undefined; this.activeJob = undefined; this.persist();
+            this.drafts.clear(job.materialId);
+            return this.source.saved(job.quizId, job.materialId).pipe(
+              map(saved => ({ job, saved, deleted: false })),
+              catchError(error => {
+                if (!(error instanceof SavedTestMissingError)) throw error;
+                return of({ job, saved: null, deleted: true });
+              }),
+            );
           }
-          return of({ job, saved: null });
+          return of({ job, saved: null, deleted: false });
         }), catchError(error => {
           if (error instanceof HttpErrorResponse && error.status === 401) {
             this.authRequired.set(true); this.connectionError.set('Сессия завершена. Войдите заново; задача генерации сохранена.'); return of(null);
@@ -191,6 +215,11 @@ export class Generation {
       }), takeUntilDestroyed(this.destroyRef),
     ).subscribe(result => {
       if (!result) return;
+      if (result.deleted) {
+        this.resetCompletedRequest();
+        this.error.set('Предыдущий тест удалён. Выберите параметры и создайте новый тест.');
+        this.background.reload(); return;
+      }
       const { job, saved } = result;
       this.version = job.version; this.connectionError.set(''); this.stage.set(generationStage(job)); this.currentStep.set(generationStep(job));
       if (job.status === 'FAILED' || job.status === 'COMPLETED' && saved) {
